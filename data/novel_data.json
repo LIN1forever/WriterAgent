@@ -1,0 +1,23 @@
+{
+  "chapters": [
+    {"id": 1, "title": "第一章", "content": ""},
+    {"id": 2, "title": "第二章", "content": ""}
+  ],
+  "world_setting": "",
+  "geography_setting": "",
+  "characters": {},
+  "sidebar": {
+    "title": "未命名作品",
+    "subtitle": "Novel Management System",
+    "author": "",
+    "style": "",
+    "description": "",
+    "word_count": 0,
+    "creation_days": 0,
+    "fans": 0,
+    "readers": 0
+  },
+  "_parsed_bg": [],
+  "_parsed_char": [],
+  "_parsed_story": []
+}

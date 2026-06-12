@@ -1,0 +1,1964 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>《九天揽月》小说后台管理系统</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/@mdi/font@7.4.47/css/materialdesignicons.min.css" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'Roboto', '"Microsoft YaHei"', '"PingFang SC"', '"Noto Sans CJK SC"', 'sans-serif'],
+                    },
+                }
+            }
+        }
+    </script>
+    <style>
+        * { box-sizing: border-box; }
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #94a3b8; border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: #64748b; }
+
+        .tab-btn { transition: all 0.2s; cursor: pointer; border-bottom: 2px solid transparent; }
+        .tab-btn:hover { color: #60a5fa; }
+        .tab-btn.active { color: #60a5fa; border-bottom-color: #60a5fa; }
+        .tab-panel { display: none; }
+        .tab-panel.active { display: block; }
+
+        .collapse-header { cursor: pointer; user-select: none; }
+        .collapse-body { overflow: hidden; max-height: 0; transition: max-height 0.4s ease; }
+        .mdi-chevron-down { transition: transform 0.35s ease; }
+        .mdi-chevron-down.rotated { transform: rotate(180deg); }
+        .mdi-chevron-right { transition: transform 0.3s ease; }
+        .mdi-chevron-right.rotated { transform: rotate(90deg); }
+
+        .modal-backdrop { backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); }
+
+        .toast { animation: slideInRight 0.3s ease forwards; }
+        @keyframes slideInRight { from { transform: translateX(120%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+        .toast.hiding { animation: fadeOut 0.3s ease forwards; }
+        @keyframes fadeOut { from { opacity: 1; } to { opacity: 0; transform: translateY(10px); } }
+
+        .markdown-value { line-height: 1.7; }
+        .markdown-value p { margin: 0.25em 0; }
+        .markdown-value p:first-child { margin-top: 0; }
+        .markdown-value p:last-child { margin-bottom: 0; }
+        .markdown-value table { border-collapse: collapse; width: 100%; margin: 0.5em 0; font-size: 0.8125rem; }
+        .markdown-value th, .markdown-value td { border: 1px solid #cbd5e1; padding: 4px 8px; text-align: left; }
+        .markdown-value th { background: #f1f5f9; font-weight: 600; color: #334155; }
+        .markdown-value td { color: #475569; }
+        .markdown-value hr { margin: 0.75em 0; border: none; border-top: 1px dashed #cbd5e1; }
+        .markdown-value blockquote { border-left: 3px solid #94a3b8; margin: 0.5em 0; padding: 0.25em 0.75em; color: #64748b; font-style: italic; background: #f8fafc; border-radius: 0 4px 4px 0; }
+        .markdown-value ul, .markdown-value ol { margin: 0.25em 0; padding-left: 1.25em; }
+        .markdown-value li { margin: 0.125em 0; }
+        .markdown-value strong { font-weight: 600; color: #1e293b; }
+        .markdown-value code { background: #f1f5f9; padding: 1px 4px; border-radius: 3px; font-size: 0.8em; color: #dc2626; }
+
+        textarea { transition: border-color 0.2s, box-shadow 0.2s; }
+        textarea:focus { border-color: #60a5fa !important; box-shadow: 0 0 0 3px rgba(96, 165, 250, 0.15) !important; outline: none; }
+
+        .stat-card { transition: background-color 0.2s, transform 0.2s; }
+        .stat-card:hover { background-color: rgba(51, 65, 85, 0.7) !important; transform: translateY(-1px); }
+
+        .btn-primary { transition: all 0.2s; }
+        .btn-primary:hover { background-color: #2563eb !important; transform: translateY(-1px); box-shadow: 0 4px 12px rgba(37, 99, 235, 0.3); }
+        .btn-primary:active { transform: translateY(0); }
+
+        .btn-ghost { transition: all 0.2s; }
+        .btn-ghost:hover { background-color: rgba(148, 163, 184, 0.15); }
+
+        .chapter-item { transition: all 0.2s; }
+        .chapter-item:hover { border-color: #475569; }
+
+        .cover-placeholder {
+            background: linear-gradient(135deg, #1e293b 0%, #334155 100%);
+            border: 1px solid #475569;
+        }
+        .cover-placeholder:hover { border-color: #60a5fa; }
+
+        .line-clamp-4 { display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+    </style>
+</head>
+<body class="h-screen bg-slate-100 font-sans overflow-hidden m-0">
+    <div class="flex h-screen">
+
+        <!-- ===== SIDEBAR (20%) ===== -->
+        <aside class="w-1/5 min-w-[200px] bg-slate-900 text-white flex flex-col h-screen overflow-y-auto">
+            <div class="p-5 flex flex-col h-full">
+                <!-- Title -->
+                <div class="pb-4 border-b border-slate-800">
+                    <h1 class="text-blue-400 text-2xl font-bold tracking-tight cursor-pointer hover:text-blue-300 transition-colors" onclick="openSidebarEdit()" title="点击编辑">《{{ sidebar.title }}》</h1>
+                    <p class="text-xs text-slate-400 uppercase tracking-widest mt-1 font-medium cursor-pointer hover:text-slate-300 transition-colors" onclick="openSidebarEdit()" title="点击编辑">{{ sidebar.subtitle }}</p>
+                </div>
+
+                <!-- Author -->
+                <div class="mt-3 flex items-center gap-2">
+                    <span class="mdi mdi-account-edit text-slate-500 text-sm"></span>
+                    <span class="text-xs text-slate-400" id="authorNameField">{{ sidebar.author or '' }}</span>
+                </div>
+                <!-- Style -->
+                <div class="mt-1 flex items-center gap-2">
+                    <span class="mdi mdi-bookmark-music text-slate-500 text-sm"></span>
+                    <span class="text-xs text-slate-400">{{ sidebar.style or '' }}</span>
+                </div>
+
+                <!-- Cover -->
+                <div class="mt-5 flex flex-col items-center">
+                    <div class="w-40 h-56 rounded-xl shadow-lg cover-placeholder flex flex-col items-center justify-center cursor-pointer transition-all duration-200 group">
+                        <span class="mdi mdi-book-open-variant text-5xl text-slate-600 group-hover:text-slate-400 transition-colors"></span>
+                        <p class="text-xs text-slate-500 mt-2 group-hover:text-slate-400 transition-colors">点击更换封面</p>
+                    </div>
+                </div>
+
+                <!-- Description -->
+                <div class="mt-5">
+                    <h3 class="text-sm text-slate-400 font-medium flex items-center gap-1.5 mb-2">
+                        <span class="mdi mdi-text-subject text-base"></span>
+                        内容简介
+                        <button class="ml-auto text-slate-500 hover:text-slate-300 transition-colors" onclick="openSidebarEdit()" title="编辑简介">
+                            <span class="mdi mdi-pencil text-xs"></span>
+                        </button>
+                    </h3>
+                    <p class="text-xs text-slate-300 italic leading-relaxed line-clamp-4 cursor-pointer hover:text-slate-200 transition-colors" onclick="openSidebarEdit()" title="点击编辑">
+                        {{ sidebar.description }}
+                    </p>
+                </div>
+
+                <!-- Push stats to bottom -->
+                <div class="flex-1 min-h-4"></div>
+
+                <!-- Statistics (fixed at bottom) -->
+                <div class="pt-4 border-t border-slate-800">
+                    <h4 class="text-xs uppercase text-slate-500 tracking-wider mb-3 font-medium">
+                        创作数据统计
+                        <button class="ml-auto text-slate-500 hover:text-slate-300 transition-colors float-right" onclick="openSidebarEdit()" title="编辑统计数据">
+                            <span class="mdi mdi-pencil text-xs"></span>
+                        </button>
+                    </h4>
+                    <div class="grid grid-cols-2 gap-2" id="statsGrid">
+                        <div class="stat-card bg-slate-800/50 rounded-xl border border-slate-700/50 p-3 text-center">
+                            <p class="text-xs text-slate-400">总字数</p>
+                            <p class="text-lg font-bold text-blue-400 mt-0.5" id="statWordCount">{{ (sidebar.word_count / 10000)|round(1) if sidebar.word_count else '0.0' }}w</p>
+                        </div>
+                        <div class="stat-card bg-slate-800/50 rounded-xl border border-slate-700/50 p-3 text-center">
+                            <p class="text-xs text-slate-400">创作天数</p>
+                            <p class="text-lg font-bold text-emerald-400 mt-0.5" id="statCreationDays">{{ sidebar.creation_days or 0 }}天</p>
+                        </div>
+                        <div class="stat-card bg-slate-800/50 rounded-xl border border-slate-700/50 p-3 text-center">
+                            <p class="text-xs text-slate-400">粉丝数</p>
+                            <p class="text-lg font-bold text-amber-400 mt-0.5" id="statFans">{{ sidebar.fans or 0 }}</p>
+                        </div>
+                        <div class="stat-card bg-slate-800/50 rounded-xl border border-slate-700/50 p-3 text-center">
+                            <p class="text-xs text-slate-400">追读人数</p>
+                            <p class="text-lg font-bold text-rose-400 mt-0.5" id="statReaders">{{ sidebar.readers or 0 }}</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </aside>
+
+        <!-- ===== MAIN CONTENT (80%) ===== -->
+        <main class="flex-1 flex flex-col h-screen min-w-0">
+
+            <!-- Top Nav -->
+            <nav class="bg-white border-b border-slate-200 shadow-sm flex-shrink-0">
+                <div class="flex items-center justify-between px-6">
+                    <div class="flex items-center gap-1">
+                        <button class="tab-btn active px-4 py-3 text-sm font-medium text-slate-500 flex items-center gap-1.5" data-tab="tab1">
+                            <span class="mdi mdi-earth text-lg"></span>
+                            背景设定
+                        </button>
+                        <button class="tab-btn px-4 py-3 text-sm font-medium text-slate-500 flex items-center gap-1.5" data-tab="tab2">
+                            <span class="mdi mdi-account-group-outline text-lg"></span>
+                            角色设定
+                        </button>
+                        <button class="tab-btn px-4 py-3 text-sm font-medium text-slate-500 flex items-center gap-1.5" data-tab="tab3">
+                            <span class="mdi mdi-graph-outline text-lg"></span>
+                            脉络发展
+                        </button>
+                        <button class="tab-btn px-4 py-3 text-sm font-medium text-slate-500 flex items-center gap-1.5" data-tab="tab4">
+                            <span class="mdi mdi-cog-outline text-lg"></span>
+                            自定义设定
+                        </button>
+                    </div>
+                    <div class="flex items-center gap-4">
+                        <span class="text-xs text-slate-400 italic" id="syncTime">最后同步：2026-05-23 14:36</span>
+                        <a href="/writer" class="btn-primary bg-blue-500 hover:bg-blue-600 text-white text-sm rounded-lg px-4 py-2 flex items-center gap-1.5 font-medium shadow-sm no-underline">
+                            <span class="mdi mdi-pen-plus text-base"></span>
+                            创作新章节
+                        </a>
+                    </div>
+                </div>
+            </nav>
+
+            <!-- Content Scroll Area -->
+            <div class="flex-1 overflow-y-auto p-6" id="contentArea">
+
+                <!-- ==================== TAB 1: 背景设定 ==================== -->
+                <div id="tab1" class="tab-panel active">
+                    <div class="space-y-4">
+                        {% if bg_cards %}
+                        {% for card in bg_cards %}
+                        <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden" data-card-id="{{ card.id }}">
+                            <div class="collapse-header flex items-center justify-between px-5 py-3.5 hover:bg-slate-50 transition-colors" onclick="toggleBgCard(this)">
+                                <div class="flex items-center gap-2.5 min-w-0 flex-1">
+                                    <span class="mdi mdi-book-open-outline text-blue-500 text-lg flex-shrink-0"></span>
+                                    <h3 class="font-semibold text-slate-800 text-sm card-title-text">{{ card.title }}</h3>
+                                </div>
+                                <div class="flex items-center gap-1 flex-shrink-0 ml-2" onclick="event.stopPropagation()">
+                                    <button class="text-slate-400 hover:text-blue-500 p-1 rounded" title="编辑" onclick="renameCard('{{ card.id }}', 'bg')">
+                                        <span class="mdi mdi-pencil text-sm"></span>
+                                    </button>
+                                    <button class="text-slate-400 hover:text-red-500 p-1 rounded" title="删除" onclick="deleteCard('{{ card.id }}', 'bg')">
+                                        <span class="mdi mdi-delete text-sm"></span>
+                                    </button>
+                                    <span class="mdi mdi-chevron-down text-slate-400 text-lg transition-transform duration-300"></span>
+                                </div>
+                            </div>
+                            <div class="collapse-body">
+                                <div class="px-5 pb-4 space-y-3">
+                                    {% for sub in card.children %}
+                                    <div class="bg-slate-50 rounded-lg border border-slate-100 overflow-hidden" data-sub-id="{{ sub.id }}">
+                                        <div class="flex items-center justify-between px-4 py-2.5 cursor-pointer hover:bg-slate-100 transition-colors" onclick="toggleBgSubCard(this)">
+                                            <div class="flex items-center gap-2 min-w-0 flex-1">
+                                                <span class="mdi mdi-chevron-right text-slate-400 text-base flex-shrink-0 transition-transform duration-300"></span>
+                                                <span class="text-sm font-medium text-slate-700 sub-title-text">{{ sub.sub_title }}</span>
+                                            </div>
+                                            <div class="flex items-center gap-1 flex-shrink-0 ml-2" onclick="event.stopPropagation()">
+                                                <button class="text-slate-400 hover:text-blue-500 p-0.5 rounded" title="编辑" onclick="renameSubcard('{{ sub.id }}', 'bg')">
+                                                    <span class="mdi mdi-pencil text-sm"></span>
+                                                </button>
+                                                <button class="text-slate-400 hover:text-red-500 p-0.5 rounded" title="删除" onclick="deleteSubcard('{{ sub.id }}', 'bg')">
+                                                    <span class="mdi mdi-delete text-sm"></span>
+                                                </button>
+                                            </div>
+                                        </div>
+                                        <div class="sub-card-content" style="display: none;">
+                                            <div class="px-4 pb-3 pt-1 space-y-1.5">
+                                                {% for prop in sub.properties %}
+                                                {% if prop.type == 'heading' %}
+                                                <div class="prop-item pt-2 group" data-prop-id="{{ prop.id }}">
+                                                    <div class="flex items-center gap-2">
+                                                        <h4 class="text-xs font-semibold text-slate-500 tracking-wide flex-1 prop-key">{{ prop.key }}</h4>
+                                                        <div class="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity flex-shrink-0">
+                                                            <button class="text-slate-400 hover:text-blue-500 p-0.5" title="编辑" onclick="editPropModal('{{ prop.id }}', 'bg')">
+                                                                <span class="mdi mdi-pencil-circle text-sm"></span>
+                                                            </button>
+                                                            <button class="text-slate-400 hover:text-red-500 p-0.5" title="删除" onclick="deleteProp('{{ prop.id }}', 'bg')">
+                                                                <span class="mdi mdi-delete-circle text-sm"></span>
+                                                            </button>
+                                                        </div>
+                                                    </div>
+                                                    {% if prop.value %}
+                                                    <div class="text-slate-600 text-sm markdown-value mt-1 pl-3 border-l-2 border-slate-200 prop-value">{{ prop.value }}</div>
+                                                    {% endif %}
+                                                </div>
+                                                {% else %}
+                                                <div class="prop-item flex items-start gap-2 py-1 group" data-prop-id="{{ prop.id }}">
+                                                    {% if prop.key %}
+                                                    <span class="text-xs font-medium text-slate-500 min-w-[72px] pt-0.5 flex-shrink-0 prop-key">{{ prop.key }}</span>
+                                                    {% endif %}
+                                                    <div class="flex-1 text-slate-600 text-sm markdown-value prop-value{% if not prop.key %} pl-[80px]{% endif %}">{{ prop.value }}</div>
+                                                    <div class="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity flex-shrink-0 pt-0.5">
+                                                        <button class="text-slate-400 hover:text-blue-500 p-0.5" title="编辑" onclick="editPropModal('{{ prop.id }}', 'bg')">
+                                                            <span class="mdi mdi-pencil-circle text-sm"></span>
+                                                        </button>
+                                                        <button class="text-slate-400 hover:text-red-500 p-0.5" title="删除" onclick="deleteProp('{{ prop.id }}', 'bg')">
+                                                            <span class="mdi mdi-delete-circle text-sm"></span>
+                                                        </button>
+                                                    </div>
+                                                </div>
+                                                {% endif %}
+                                                {% endfor %}
+                                                <button class="text-xs text-blue-500 hover:text-blue-700 flex items-center gap-1 px-1 pt-1 rounded hover:bg-blue-50 transition-colors" onclick="showAddPropForm(this, '{{ sub.id }}', 'bg')">
+                                                    <span class="mdi mdi-plus-circle text-sm"></span>
+                                                    新增属性
+                                                </button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    {% endfor %}
+                                    <button class="text-xs text-blue-500 hover:text-blue-700 flex items-center gap-1 px-1 py-1 rounded hover:bg-blue-50 transition-colors" onclick="showAddSubForm(this, '{{ card.id }}', 'bg')">
+                                        <span class="mdi mdi-plus-box text-sm"></span>
+                                        新增子卡
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                        <div class="flex justify-center pt-2">
+                            <button class="text-sm text-blue-500 hover:text-blue-700 flex items-center gap-1.5 px-4 py-2 rounded-lg hover:bg-blue-50 transition-colors border border-dashed border-blue-300" onclick="addCard('bg')">
+                                <span class="mdi mdi-plus-circle text-lg"></span>
+                                新增卡片
+                            </button>
+                        </div>
+                        {% else %}
+                        <div class="flex flex-col items-center justify-center py-16 text-slate-400">
+                            <span class="mdi mdi-file-document-outline text-6xl mb-3"></span>
+                            <p class="text-sm">未找到背景设定数据</p>
+                            <button class="mt-4 text-sm text-blue-500 hover:text-blue-700 flex items-center gap-1.5 px-4 py-2 rounded-lg hover:bg-blue-50 transition-colors border border-dashed border-blue-300" onclick="addCard('bg')">
+                                <span class="mdi mdi-plus-circle text-lg"></span>
+                                新增卡片
+                            </button>
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <!-- ==================== TAB 2: 角色设定 ==================== -->
+                <div id="tab2" class="tab-panel">
+                    {% if char_cards %}
+                    <div class="mb-6">
+                        <div class="flex items-center gap-2 mb-4">
+                            <span class="mdi mdi-account-details text-blue-500 text-lg"></span>
+                            <h3 class="text-sm font-semibold text-slate-700">角色档案（来自人物设定.md）</h3>
+                        </div>
+                        <div class="space-y-4">
+                            {% for card in char_cards %}
+                            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+                                <div class="collapse-header flex items-center justify-between px-5 py-4 hover:bg-slate-50 transition-colors" onclick="toggleBgCard(this)" data-card-id="{{ card.id }}">
+                                    <div class="flex items-center gap-2.5 min-w-0">
+                                        <span class="mdi mdi-account-outline text-indigo-500 text-xl flex-shrink-0"></span>
+                                        <h3 class="font-semibold text-slate-800 text-sm truncate card-title-text">{{ card.title }}</h3>
+                                    </div>
+                                    <div class="flex items-center gap-1 flex-shrink-0 ml-2" onclick="event.stopPropagation()">
+                                        <button class="text-slate-400 hover:text-blue-500 p-1 rounded transition-colors" title="编辑卡片名称" onclick="renameCard('{{ card.id }}', 'ch')">
+                                            <span class="mdi mdi-pencil text-sm"></span>
+                                        </button>
+                                        <button class="text-slate-400 hover:text-red-500 p-1 rounded transition-colors" title="删除卡片" onclick="deleteCard('{{ card.id }}', 'ch')">
+                                            <span class="mdi mdi-delete text-sm"></span>
+                                        </button>
+                                        <span class="mdi mdi-chevron-down text-slate-400 text-lg"></span>
+                                    </div>
+                                </div>
+                                <div class="collapse-body">
+                                    <div class="px-5 pb-5 space-y-3">
+                                        {% for sub in card.children %}
+                                        <div class="sub-card border border-slate-200 rounded-xl overflow-hidden" data-sub-id="{{ sub.id }}">
+                                            <div class="flex items-center justify-between px-4 py-3 cursor-pointer hover:bg-slate-50 transition-colors" onclick="toggleBgSubCard(this)">
+                                                <div class="flex items-center gap-2 min-w-0">
+                                                    <span class="mdi mdi-chevron-right text-slate-400 text-lg flex-shrink-0 transition-transform duration-300"></span>
+                                                    <span class="text-sm font-medium text-slate-700 truncate sub-title-text">{{ sub.sub_title }}</span>
+                                                </div>
+                                                <div class="flex items-center gap-1 flex-shrink-0 ml-2" onclick="event.stopPropagation()">
+                                                    <button class="text-slate-400 hover:text-blue-500 p-1 rounded transition-colors" title="编辑子卡名称" onclick="renameSubcard('{{ sub.id }}', 'ch')">
+                                                        <span class="mdi mdi-pencil text-sm"></span>
+                                                    </button>
+                                                    <button class="text-slate-400 hover:text-red-500 p-1 rounded transition-colors" title="删除子卡" onclick="deleteSubcard('{{ sub.id }}', 'ch')">
+                                                        <span class="mdi mdi-delete text-sm"></span>
+                                                    </button>
+                                                </div>
+                                            </div>
+                                            <div class="sub-card-content bg-slate-50 border-t border-slate-200" style="display: none;">
+                                                <div class="p-3 space-y-1">
+                                                    {% for prop in sub.properties %}
+                                                    {% if prop.type == 'heading' %}
+                                                    <div class="prop-item pt-2 pb-1 group" data-prop-id="{{ prop.id }}">
+                                                        <div class="flex items-center gap-2 w-full">
+                                                            <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider flex-1 prop-key">{{ prop.key }}</span>
+                                                            <div class="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity flex-shrink-0">
+                                                                <button class="text-slate-400 hover:text-blue-500 p-0.5" title="编辑" onclick="editPropModal('{{ prop.id }}', 'ch')">
+                                                                    <span class="mdi mdi-pencil-circle text-sm"></span>
+                                                                </button>
+                                                                <button class="text-slate-400 hover:text-red-500 p-0.5" title="删除" onclick="deleteProp('{{ prop.id }}', 'ch')">
+                                                                    <span class="mdi mdi-delete-circle text-sm"></span>
+                                                                </button>
+                                                            </div>
+                                                        </div>
+                                                        {% if prop.value %}
+                                                        <div class="text-slate-600 text-sm markdown-value whitespace-pre-wrap mt-1 pl-2 border-l-2 border-slate-200 prop-value">{{ prop.value }}</div>
+                                                        {% endif %}
+                                                    </div>
+                                                    {% else %}
+                                                    <div class="prop-item flex items-start gap-2 py-1.5 border-b border-slate-100 last:border-b-0 group" data-prop-id="{{ prop.id }}">
+                                                        {% if prop.key %}
+                                                        <span class="text-xs font-medium text-slate-500 min-w-[80px] pt-0.5 flex-shrink-0 prop-key">{{ prop.key }}</span>
+                                                        <span class="text-slate-600 flex-1 text-sm prop-value markdown-value">{{ prop.value }}</span>
+                                                        {% else %}
+                                                        <span class="text-slate-600 flex-1 text-sm prop-value pl-[88px] whitespace-pre-wrap">{{ prop.value }}</span>
+                                                        {% endif %}
+                                                        <div class="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity flex-shrink-0">
+                                                            <button class="text-slate-400 hover:text-blue-500 p-0.5" title="编辑" onclick="editPropModal('{{ prop.id }}', 'ch')">
+                                                                <span class="mdi mdi-pencil-circle text-sm"></span>
+                                                            </button>
+                                                            <button class="text-slate-400 hover:text-red-500 p-0.5" title="删除" onclick="deleteProp('{{ prop.id }}', 'ch')">
+                                                                <span class="mdi mdi-delete-circle text-sm"></span>
+                                                            </button>
+                                                        </div>
+                                                    </div>
+                                                    {% endif %}
+                                                    {% endfor %}
+                                                    <button class="text-xs text-blue-500 hover:text-blue-700 flex items-center gap-1 mt-2 px-1 py-1 rounded hover:bg-blue-50 transition-colors" onclick="showAddPropForm(this, '{{ sub.id }}', 'ch')">
+                                                        <span class="mdi mdi-plus-circle text-sm"></span>
+                                                        新增属性
+                                                    </button>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        {% endfor %}
+                                        <button class="text-xs text-blue-500 hover:text-blue-700 flex items-center gap-1 px-1 py-1 rounded hover:bg-blue-50 transition-colors" onclick="showAddSubForm(this, '{{ card.id }}', 'ch')">
+                                            <span class="mdi mdi-plus-box text-sm"></span>
+                                            新增子卡
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        {% endfor %}
+                        <div class="flex justify-center">
+                            <button class="text-sm text-blue-500 hover:text-blue-700 flex items-center gap-1.5 px-4 py-2 rounded-lg hover:bg-blue-50 transition-colors border border-dashed border-blue-300" onclick="addCharacterCard()">
+                                <span class="mdi mdi-plus-circle text-lg"></span>
+                                新增角色卡片
+                            </button>
+                        </div>
+                    </div>
+                    {% else %}
+                    <div class="flex flex-col items-center justify-center py-16 text-slate-400">
+                        <span class="mdi mdi-account-outline text-6xl mb-3"></span>
+                        <p class="text-sm">暂无角色数据</p>
+                        <button class="mt-4 text-sm text-blue-500 hover:text-blue-700 flex items-center gap-1.5 px-4 py-2 rounded-lg hover:bg-blue-50 transition-colors border border-dashed border-blue-300" onclick="addCharacterCard()">
+                            <span class="mdi mdi-plus-circle text-lg"></span>
+                            新增角色卡片
+                        </button>
+                    </div>
+                    {% endif %}
+                </div>
+                </div>
+
+                <!-- ==================== TAB 4: 自定义设定 ==================== -->
+                <div id="tab4" class="tab-panel">
+                    <div id="settingsGrid" class="space-y-4">
+                        <div id="customSettingsContainer"></div>
+                        <div class="flex justify-center pt-2">
+                            <button class="text-sm text-violet-500 hover:text-violet-700 flex items-center gap-1.5 px-4 py-2 rounded-lg hover:bg-violet-50 transition-colors border border-dashed border-violet-300" onclick="addNewSetting()">
+                                <span class="mdi mdi-plus-circle text-lg"></span>
+                                新增自定义设定
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ==================== TAB 3: 自定义设定 ==================== -->
+                <div id="tab3" class="tab-panel">
+                        {% if story_cards %}
+                        {% for card in story_cards %}
+                        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+                            <div class="collapse-header flex items-center justify-between px-5 py-4 hover:bg-slate-50 transition-colors" onclick="toggleBgCard(this)" data-card-id="{{ card.id }}">
+                                <div class="flex items-center gap-2.5 min-w-0">
+                                    <span class="mdi mdi-timeline-text text-emerald-500 text-xl flex-shrink-0"></span>
+                                    <h3 class="font-semibold text-slate-800 text-sm truncate card-title-text">{{ card.title }}</h3>
+                                </div>
+                                <div class="flex items-center gap-1 flex-shrink-0 ml-2" onclick="event.stopPropagation()">
+                                    <button class="text-slate-400 hover:text-blue-500 p-1 rounded transition-colors" title="编辑篇名" onclick="renameCard('{{ card.id }}', 'st')">
+                                        <span class="mdi mdi-pencil text-sm"></span>
+                                    </button>
+                                    <button class="text-slate-400 hover:text-red-500 p-1 rounded transition-colors" title="删除篇名" onclick="deleteCard('{{ card.id }}', 'st')">
+                                        <span class="mdi mdi-delete text-sm"></span>
+                                    </button>
+                                    <span class="mdi mdi-chevron-down text-slate-400 text-lg"></span>
+                                </div>
+                            </div>
+                            <div class="collapse-body">
+                                <div class="px-5 pb-5 space-y-3">
+                                    {% for sub in card.children %}
+                                    <div class="sub-card border border-slate-200 rounded-xl overflow-hidden" data-sub-id="{{ sub.id }}">
+                                        <div class="flex items-center justify-between px-4 py-3 cursor-pointer hover:bg-slate-50 transition-colors" onclick="toggleBgSubCard(this)">
+                                            <div class="flex items-center gap-2 min-w-0">
+                                                <span class="mdi mdi-chevron-right text-slate-400 text-lg flex-shrink-0 transition-transform duration-300"></span>
+                                                <span class="text-sm font-medium text-slate-700 truncate sub-title-text">{{ sub.sub_title }}</span>
+                                            </div>
+                                            <div class="flex items-center gap-1 flex-shrink-0 ml-2" onclick="event.stopPropagation()">
+                                                <button class="text-slate-400 hover:text-blue-500 p-1 rounded transition-colors" title="编辑事件名称" onclick="renameSubcard('{{ sub.id }}', 'st')">
+                                                    <span class="mdi mdi-pencil text-sm"></span>
+                                                </button>
+                                                <button class="text-slate-400 hover:text-red-500 p-1 rounded transition-colors" title="删除事件" onclick="deleteSubcard('{{ sub.id }}', 'st')">
+                                                    <span class="mdi mdi-delete text-sm"></span>
+                                                </button>
+                                            </div>
+                                        </div>
+                                        <div class="sub-card-content bg-slate-50 border-t border-slate-200" style="display: none;">
+                                            <div class="p-3 space-y-1">
+                                                {% for prop in sub.properties %}
+                                                <div class="prop-item flex items-start gap-2 py-1.5 border-b border-slate-100 last:border-b-0 group" data-prop-id="{{ prop.id }}">
+                                                    {% if prop.key %}
+                                                    <span class="text-xs font-medium text-slate-500 min-w-[80px] pt-0.5 flex-shrink-0 prop-key">{{ prop.key }}</span>
+                                                    <span class="text-slate-600 flex-1 text-sm prop-value markdown-value">{{ prop.value }}</span>
+                                                    {% else %}
+                                                    <span class="text-slate-600 flex-1 text-sm prop-value pl-[88px] whitespace-pre-wrap">{{ prop.value }}</span>
+                                                    {% endif %}
+                                                    <div class="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity flex-shrink-0">
+                                                        <button class="text-slate-400 hover:text-blue-500 p-0.5" title="编辑" onclick="editPropModal('{{ prop.id }}', 'st')">
+                                                            <span class="mdi mdi-pencil-circle text-sm"></span>
+                                                        </button>
+                                                        <button class="text-slate-400 hover:text-red-500 p-0.5" title="删除" onclick="deleteProp('{{ prop.id }}', 'st')">
+                                                            <span class="mdi mdi-delete-circle text-sm"></span>
+                                                        </button>
+                                                    </div>
+                                                </div>
+                                                {% endfor %}
+                                                <button class="text-xs text-blue-500 hover:text-blue-700 flex items-center gap-1 mt-2 px-1 py-1 rounded hover:bg-blue-50 transition-colors" onclick="showAddPropForm(this, '{{ sub.id }}', 'st')">
+                                                    <span class="mdi mdi-plus-circle text-sm"></span>
+                                                    新增属性
+                                                </button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    {% endfor %}
+                                    <button class="text-xs text-blue-500 hover:text-blue-700 flex items-center gap-1 px-1 py-1 rounded hover:bg-blue-50 transition-colors" onclick="showAddStorySubForm('{{ card.id }}')">
+                                        <span class="mdi mdi-plus-box text-sm"></span>
+                                        新增事件
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                        <div class="flex justify-center">
+                            <button class="text-sm text-blue-500 hover:text-blue-700 flex items-center gap-1.5 px-4 py-2 rounded-lg hover:bg-blue-50 transition-colors border border-dashed border-blue-300" onclick="addCard('st')">
+                                <span class="mdi mdi-plus-circle text-lg"></span>
+                                新增篇章
+                            </button>
+                        </div>
+                        {% else %}
+                        <div class="flex flex-col items-center justify-center py-16 text-slate-400">
+                            <span class="mdi mdi-timeline-outline text-6xl mb-3"></span>
+                            <p class="text-sm">暂无脉络数据</p>
+                            <button class="mt-4 text-sm text-blue-500 hover:text-blue-700 flex items-center gap-1.5 px-4 py-2 rounded-lg hover:bg-blue-50 transition-colors border border-dashed border-blue-300" onclick="addCard('st')">
+                                <span class="mdi mdi-plus-circle text-lg"></span>
+                                新增篇章
+                            </button>
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+
+            </div>
+        </main>
+    </div>
+
+    <!-- ===== MODAL (新增背景设定弹窗) ===== -->
+    <div id="bgAddModal" class="fixed inset-0 z-50 hidden flex items-center justify-center" onclick="hideBgAddModal(event)">
+        <div class="modal-backdrop absolute inset-0 bg-black/50"></div>
+        <div class="relative bg-white rounded-2xl shadow-2xl p-6 w-full max-w-lg mx-4" onclick="event.stopPropagation()">
+            <h3 class="text-base font-semibold text-slate-800 mb-1">新增设定</h3>
+            <p class="text-xs text-slate-400 mb-4">添加新的背景设定项，将追加到设定文件末尾</p>
+
+            <div class="mb-4">
+                <label class="text-xs text-slate-400 font-medium mb-1 block">标题</label>
+                <input id="bgAddTitle" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm text-slate-700" placeholder="设定标题" maxlength="100">
+            </div>
+
+            <div class="mb-4">
+                <label class="text-xs text-slate-400 font-medium mb-1 block">内容</label>
+                <textarea id="bgAddContent" class="w-full h-32 bg-slate-50 border border-slate-200 rounded-xl p-4 text-sm text-slate-700 leading-relaxed resize-none" placeholder="设定详细内容"></textarea>
+            </div>
+
+            <div class="mb-4">
+                <label class="text-xs text-slate-400 font-medium mb-1 block">层级</label>
+                <div class="flex gap-4">
+                    <label class="flex items-center gap-2 cursor-pointer">
+                        <input type="radio" name="bgLevel" value="2" class="accent-blue-500">
+                        <span class="text-sm text-slate-700">主要设定（##）</span>
+                    </label>
+                    <label class="flex items-center gap-2 cursor-pointer">
+                        <input type="radio" name="bgLevel" value="3" checked class="accent-blue-500">
+                        <span class="text-sm text-slate-700">子设定（###）</span>
+                    </label>
+                </div>
+            </div>
+
+            <div class="flex justify-end gap-2">
+                <button class="btn-ghost text-sm text-slate-500 hover:bg-slate-100 px-4 py-2 rounded-lg font-medium" onclick="hideBgAddModal()">取消</button>
+                <button class="btn-primary bg-blue-500 hover:bg-blue-600 text-white text-sm px-4 py-2 rounded-lg font-medium" onclick="confirmBgAdd()">确认添加</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== MODAL (新增脉络事件弹窗) ===== -->
+    <div id="storySubModal" class="fixed inset-0 z-50 hidden flex items-center justify-center" onclick="hideStorySubModal(event)">
+        <div class="modal-backdrop absolute inset-0 bg-black/50"></div>
+        <div class="relative bg-white rounded-2xl shadow-2xl p-6 w-full max-w-2xl mx-4 max-h-[90vh] overflow-y-auto" onclick="event.stopPropagation()">
+            <h3 class="text-base font-semibold text-slate-800 mb-1">新增脉络事件</h3>
+            <p class="text-xs text-slate-400 mb-5">为当前篇章添加一个新的事件节点</p>
+
+            <input type="hidden" id="storySubCardId">
+
+            <div class="mb-4">
+                <label class="text-xs text-slate-400 font-medium mb-1 block">篇名 <span class="text-red-400">*</span></label>
+                <input id="storySubTitle" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm text-slate-700" placeholder="如：初入青云宗">
+            </div>
+
+            <div class="mb-4">
+                <label class="text-xs text-slate-400 font-medium mb-1 block">梗概</label>
+                <textarea id="storySubSummary" class="w-full h-20 bg-slate-50 border border-slate-200 rounded-xl p-4 text-sm text-slate-700 leading-relaxed resize-none" placeholder="本章节的核心剧情梗概"></textarea>
+            </div>
+
+            <div class="grid grid-cols-2 gap-4 mb-4">
+                <div>
+                    <label class="text-xs text-slate-400 font-medium mb-1 block">预计章数</label>
+                    <input id="storySubChapters" type="number" min="1" max="999" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm text-slate-700" placeholder="如：5">
+                </div>
+                <div>
+                    <label class="text-xs text-slate-400 font-medium mb-1 block">具体事件章节数（可选）</label>
+                    <input id="storySubChaptersDetail" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm text-slate-700" placeholder="如：第3-5章">
+                </div>
+            </div>
+
+            <div class="mb-4">
+                <label class="text-xs text-slate-400 font-medium mb-1 block">在章数范围内要实现的内容</label>
+                <textarea id="storySubContent" class="w-full h-24 bg-slate-50 border border-slate-200 rounded-xl p-4 text-sm text-slate-700 leading-relaxed resize-none" placeholder="在这几章内需要推进的剧情、达成的目标等"></textarea>
+            </div>
+
+            <div class="flex justify-end gap-2 mt-6">
+                <button class="btn-ghost text-sm text-slate-500 hover:bg-slate-100 px-4 py-2 rounded-lg font-medium" onclick="hideStorySubModal()">取消</button>
+                <button class="btn-primary bg-blue-500 hover:bg-blue-600 text-white text-sm px-4 py-2 rounded-lg font-medium" onclick="confirmAddStorySub()">确认添加</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== MODAL (编辑侧边栏信息) ===== -->
+    <div id="sidebarEditModal" class="fixed inset-0 z-50 hidden flex items-center justify-center" onclick="hideSidebarEditModal(event)">
+        <div class="modal-backdrop absolute inset-0 bg-black/50"></div>
+        <div class="relative bg-white rounded-2xl shadow-2xl p-6 w-full max-w-lg mx-4" onclick="event.stopPropagation()">
+            <h3 class="text-base font-semibold text-slate-800 mb-1">编辑作品信息</h3>
+            <p class="text-xs text-slate-400 mb-4">修改侧边栏显示的基本信息</p>
+
+            <div class="mb-4">
+                <label class="text-xs text-slate-400 font-medium mb-1 block">书名</label>
+                <input id="sidebarTitle" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm text-slate-700" placeholder="作品名称" maxlength="50">
+            </div>
+
+            <div class="mb-4">
+                <label class="text-xs text-slate-400 font-medium mb-1 block">副标题</label>
+                <input id="sidebarSubtitle" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm text-slate-700" placeholder="英文副标题" maxlength="100">
+            </div>
+
+            <div class="mb-4">
+                <label class="text-xs text-slate-400 font-medium mb-1 block">作者</label>
+                <input id="sidebarAuthor" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm text-slate-700" placeholder="作者姓名" maxlength="50">
+            </div>
+
+            <div class="mb-4">
+                <label class="text-xs text-slate-400 font-medium mb-1 block">小说风格</label>
+                <input id="sidebarStyle" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm text-slate-700" placeholder="玄幻·仙侠" maxlength="50">
+            </div>
+
+            <div class="mb-4">
+                <label class="text-xs text-slate-400 font-medium mb-1 block">内容简介</label>
+                <textarea id="sidebarDesc" class="w-full h-28 bg-slate-50 border border-slate-200 rounded-xl p-4 text-sm text-slate-700 leading-relaxed resize-none" placeholder="作品简介"></textarea>
+            </div>
+
+            <h4 class="text-sm font-semibold text-slate-700 mb-2 pt-2 border-t border-slate-100">创作数据</h4>
+            <div class="grid grid-cols-2 gap-3 mb-4">
+                <div>
+                    <label class="text-xs text-slate-400 font-medium mb-1 block">总字数</label>
+                    <input id="sidebarWordCount" type="number" min="0" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm text-slate-700" placeholder="0">
+                </div>
+                <div>
+                    <label class="text-xs text-slate-400 font-medium mb-1 block">创作天数</label>
+                    <input id="sidebarCreationDays" type="number" min="0" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm text-slate-700" placeholder="0">
+                </div>
+                <div>
+                    <label class="text-xs text-slate-400 font-medium mb-1 block">粉丝数</label>
+                    <input id="sidebarFans" type="number" min="0" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm text-slate-700" placeholder="0">
+                </div>
+                <div>
+                    <label class="text-xs text-slate-400 font-medium mb-1 block">追读人数</label>
+                    <input id="sidebarReaders" type="number" min="0" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm text-slate-700" placeholder="0">
+                </div>
+            </div>
+
+            <div class="flex justify-end gap-2">
+                <button class="btn-ghost text-sm text-slate-500 hover:bg-slate-100 px-4 py-2 rounded-lg font-medium" onclick="hideSidebarEditModal()">取消</button>
+                <button class="btn-primary bg-blue-500 hover:bg-blue-600 text-white text-sm px-4 py-2 rounded-lg font-medium" onclick="saveSidebarEdit()">保存</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== 子卡编辑 + AI 深化弹窗 ===== -->
+    <div id="subCardModal" class="fixed inset-0 z-50 hidden flex items-center justify-center" onclick="hideSubCardModal(event)">
+        <div class="modal-backdrop absolute inset-0 bg-black/50"></div>
+        <div class="relative bg-white rounded-2xl shadow-2xl p-6 w-full max-w-4xl mx-4 max-h-[90vh] flex flex-col" onclick="event.stopPropagation()">
+            <h3 class="text-base font-semibold text-slate-800 mb-1">编辑设定</h3>
+            <p class="text-xs text-slate-400 mb-4">修改标题和内容，或使用 AI 深化</p>
+
+            <div class="mb-3">
+                <label class="text-xs text-slate-400 font-medium mb-1 block">标题</label>
+                <input id="subCardTitle" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-sm text-slate-700" maxlength="100">
+                <input id="subCardId" type="hidden">
+                <input id="subCardType" type="hidden">
+            </div>
+
+            <!-- 默认编辑模式：可视化属性卡片 -->
+            <div id="editSingleMode" class="flex-1 min-h-0 flex flex-col">
+                <label class="text-xs text-slate-400 font-medium mb-2 block">属性列表 <span class="text-slate-300">（点击卡片编辑，↑↓ 排序）</span></label>
+                <div id="propCardsList" class="flex-1 overflow-y-auto space-y-2 min-h-[180px] max-h-[320px] pr-1">
+                </div>
+                <div class="mt-2 pt-2 border-t border-slate-100 flex gap-2 flex-wrap">
+                    <button class="text-xs text-blue-500 hover:text-blue-700 flex items-center gap-1 px-2 py-1 rounded hover:bg-blue-50 transition-colors" onclick="addPropCard('pair')">
+                        <span class="mdi mdi-plus-circle text-sm"></span>添加键值对
+                    </button>
+                    <button class="text-xs text-purple-500 hover:text-purple-700 flex items-center gap-1 px-2 py-1 rounded hover:bg-purple-50 transition-colors" onclick="addPropCard('heading')">
+                        <span class="mdi mdi-plus-circle text-sm"></span>添加标题行
+                    </button>
+                    <button class="text-xs text-slate-500 hover:text-slate-700 flex items-center gap-1 px-2 py-1 rounded hover:bg-slate-100 transition-colors" onclick="addPropCard('item')">
+                        <span class="mdi mdi-plus-circle text-sm"></span>添加纯文本
+                    </button>
+                </div>
+            </div>
+
+            <!-- AI 深化对比模式：双栏 -->
+            <div id="editCompareMode" class="flex-1 min-h-0 hidden flex-col">
+                <p class="text-xs text-purple-500 mb-2">
+                    <span class="mdi mdi-auto-fix text-sm"></span>
+                    AI 已生成深化版本，请对比后选择保留哪个版本（选择后仍可在保存前继续编辑）
+                </p>
+                <div class="flex-1 min-h-0 grid grid-cols-2 gap-3">
+                    <div class="flex flex-col min-h-0">
+                        <div class="flex items-center justify-between mb-1">
+                            <label class="text-xs font-medium text-slate-500">原版</label>
+                            <button class="text-xs bg-slate-200 hover:bg-slate-300 text-slate-600 px-2 py-0.5 rounded font-medium" onclick="useOriginal()">保留原版</button>
+                        </div>
+                        <textarea id="compareOriginal" class="w-full flex-1 min-h-[220px] bg-slate-100 border border-slate-300 rounded-xl p-4 text-sm text-slate-600 leading-relaxed resize-none font-mono" readonly></textarea>
+                    </div>
+                    <div class="flex flex-col min-h-0">
+                        <div class="flex items-center justify-between mb-1">
+                            <label class="text-xs font-medium text-purple-500">AI 深化版</label>
+                            <button class="text-xs bg-purple-500 hover:bg-purple-600 text-white px-2 py-0.5 rounded font-medium" onclick="useAIDeepen()">采用此版</button>
+                        </div>
+                        <textarea id="compareDeepen" class="w-full flex-1 min-h-[220px] bg-purple-50 border border-purple-300 rounded-xl p-4 text-sm text-slate-700 leading-relaxed resize-none font-mono"></textarea>
+                    </div>
+                </div>
+            </div>
+
+            <p class="text-xs text-slate-400 mt-2">
+                提示：<code class="bg-slate-100 px-1 rounded">键值对</code> 有 key + value，<code class="bg-slate-100 px-1 rounded">标题行</code> 只有 key 用作分类标题，<code class="bg-slate-100 px-1 rounded">纯文本</code> 只有 value
+            </p>
+
+            <div class="flex justify-between items-center mt-4 pt-3 border-t border-slate-100">
+                <button id="btnDeepen" class="bg-purple-500 hover:bg-purple-600 text-white text-sm rounded-lg px-4 py-2 flex items-center gap-1.5 font-medium transition-all disabled:opacity-40 disabled:cursor-not-allowed" onclick="aiDeepenSubCard()">
+                    <span class="mdi mdi-auto-fix text-sm"></span>
+                    AI 深化
+                </button>
+                <div class="flex gap-2">
+                    <button class="btn-ghost text-sm text-slate-500 hover:bg-slate-100 px-4 py-2 rounded-lg font-medium" onclick="hideSubCardModal()">取消</button>
+                    <button class="btn-primary bg-blue-500 hover:bg-blue-600 text-white text-sm px-4 py-2 rounded-lg font-medium" onclick="saveSubCardModal()">保存修改</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== 属性编辑弹窗（轻量） ===== -->
+    <div id="propEditModal" class="fixed inset-0 z-50 hidden flex items-center justify-center" onclick="hidePropEditModal(event)">
+        <div class="modal-backdrop absolute inset-0 bg-black/50"></div>
+        <div class="relative bg-white rounded-2xl shadow-2xl p-6 w-full max-w-md mx-4" onclick="event.stopPropagation()">
+            <h3 class="text-base font-semibold text-slate-800 mb-1">编辑属性</h3>
+            <p class="text-xs text-slate-400 mb-4">修改键和值</p>
+
+            <input id="propEditId" type="hidden">
+            <input id="propEditType" type="hidden">
+
+            <div class="mb-3">
+                <label class="text-xs text-slate-400 font-medium mb-1 block">键</label>
+                <input id="propEditKey" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-sm text-slate-700" maxlength="100">
+            </div>
+            <div class="mb-4">
+                <label class="text-xs text-slate-400 font-medium mb-1 block">值</label>
+                <textarea id="propEditValue" class="w-full h-24 bg-slate-50 border border-slate-200 rounded-xl p-4 text-sm text-slate-700 leading-relaxed resize-none"></textarea>
+            </div>
+
+            <div class="flex justify-end gap-2">
+                <button class="btn-ghost text-sm text-slate-500 hover:bg-slate-100 px-4 py-2 rounded-lg font-medium" onclick="hidePropEditModal()">取消</button>
+                <button class="btn-primary bg-blue-500 hover:bg-blue-600 text-white text-sm px-4 py-2 rounded-lg font-medium" onclick="confirmPropEdit()">保存</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== TOAST (吐司提示) ===== -->
+    <div id="toast" class="fixed bottom-6 right-6 z-50 bg-slate-900 text-white rounded-xl shadow-2xl px-4 py-3 flex items-center gap-2.5 text-sm" style="display: none;">
+        <span id="toastIcon" class="mdi mdi-check-circle text-emerald-400 text-lg"></span>
+        <span id="toastMessage">保存成功</span>
+    </div>
+
+    <!-- Pre-generate dynamic Tailwind classes -->
+    <div class="hidden">
+        <div class="bg-slate-800/50 rounded-xl border border-slate-700/50 p-3"></div>
+        <div class="bg-blue-50 bg-rose-50 bg-amber-50 bg-violet-50"></div>
+        <div class="text-blue-500 text-rose-500 text-amber-500 text-emerald-500 text-violet-500"></div>
+        <div class="text-red-500 hover:text-red-500 hover:bg-red-50 hover:bg-violet-50"></div>
+        <div class="w-40 h-56"></div>
+        <div class="line-clamp-4"></div>
+        <div class="border-2 border-dashed border-slate-300 hover:border-blue-400 hover:border-rose-400"></div>
+    </div>
+
+    <script>
+
+        // ===== TAB 切换 =====
+        document.querySelectorAll('.tab-btn').forEach(btn => {
+            btn.addEventListener('click', function() {
+                document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+                this.classList.add('active');
+                document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+                document.getElementById(this.dataset.tab).classList.add('active');
+            });
+        });
+
+        // ===== 侧边栏编辑 =====
+        function openSidebarEdit() {
+            fetch('/api/sidebar').then(r => r.json()).then(data => {
+                document.getElementById('sidebarTitle').value = data.title || '';
+                document.getElementById('sidebarSubtitle').value = data.subtitle || '';
+                document.getElementById('sidebarAuthor').value = data.author || '';
+                document.getElementById('sidebarStyle').value = data.style || '';
+                document.getElementById('sidebarDesc').value = data.description || '';
+                document.getElementById('sidebarWordCount').value = data.word_count || 0;
+                document.getElementById('sidebarCreationDays').value = data.creation_days || 0;
+                document.getElementById('sidebarFans').value = data.fans || 0;
+                document.getElementById('sidebarReaders').value = data.readers || 0;
+                document.getElementById('sidebarEditModal').classList.remove('hidden');
+            }).catch(function() { showToast('加载侧边栏数据失败', true); });
+        }
+
+        function hideSidebarEditModal() {
+            document.getElementById('sidebarEditModal').classList.add('hidden');
+        }
+
+        function saveSidebarEdit() {
+            const payload = {
+                title: document.getElementById('sidebarTitle').value.trim(),
+                subtitle: document.getElementById('sidebarSubtitle').value.trim(),
+                author: document.getElementById('sidebarAuthor').value.trim(),
+                style: document.getElementById('sidebarStyle').value.trim(),
+                description: document.getElementById('sidebarDesc').value.trim(),
+                word_count: parseInt(document.getElementById('sidebarWordCount').value) || 0,
+                creation_days: parseInt(document.getElementById('sidebarCreationDays').value) || 0,
+                fans: parseInt(document.getElementById('sidebarFans').value) || 0,
+                readers: parseInt(document.getElementById('sidebarReaders').value) || 0
+            };
+            fetch('/api/sidebar', {
+                method: 'PUT',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify(payload)
+            }).then(r => r.json()).then(function(data) {
+                if (data.error) { showToast(data.error, true); return; }
+                hideSidebarEditModal();
+                location.reload();
+            }).catch(function() { showToast('保存失败', true); });
+        }
+
+        // ===== 折叠面板动画 =====
+        function toggleCollapse(header) {
+            const body = header.nextElementSibling;
+            const icon = header.querySelector('.mdi-chevron-down, .mdi-chevron-right');
+            if (body.classList.contains('open')) {
+                body.style.maxHeight = '0px';
+                body.classList.remove('open');
+            } else {
+                body.classList.add('open');
+                body.style.maxHeight = body.scrollHeight + 'px';
+            }
+            if (icon) icon.classList.toggle('rotated');
+        }
+
+        function toggleBgCard(h) { toggleCollapse(h); }
+
+        // 子卡折叠切换（直接 display 切换）
+        function toggleBgSubCard(header) {
+            const content = header.nextElementSibling;
+            const icon = header.querySelector('.mdi-chevron-right');
+            content.style.display = content.style.display === 'none' ? 'block' : 'none';
+            if (icon) icon.classList.toggle('rotated');
+            
+            // 更新父级 collapse-body 的 max-height
+            const collapseBody = header.closest('.collapse-body');
+            if (collapseBody && collapseBody.classList.contains('open')) {
+                requestAnimationFrame(function() {
+                    collapseBody.style.maxHeight = collapseBody.scrollHeight + 'px';
+                });
+            }
+        }
+
+        // ===== 新增背景设定弹窗 =====
+        function showBgAddModal() {
+            document.getElementById('bgAddModal').classList.remove('hidden');
+            document.getElementById('bgAddTitle').value = '';
+            document.getElementById('bgAddContent').value = '';
+            setTimeout(() => document.getElementById('bgAddTitle').focus(), 100);
+        }
+
+        function hideBgAddModal(e) {
+            if (e && e.target.closest('.relative')) return;
+            document.getElementById('bgAddModal').classList.add('hidden');
+        }
+
+        function confirmBgAdd() {
+            const title = document.getElementById('bgAddTitle').value.trim();
+            const content = document.getElementById('bgAddContent').value.trim();
+            const level = document.querySelector('input[name="bgLevel"]:checked')?.value || '3';
+
+            if (!title) {
+                showToast('请输入标题');
+                return;
+            }
+
+            fetch('/api/background-setting', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ title, content, level: parseInt(level) })
+            })
+            .then(r => r.json())
+            .then(() => {
+                hideBgAddModal();
+                showToast('设定已添加');
+                setTimeout(() => location.reload(), 800);
+            })
+            .catch(() => showToast('添加失败，请重试'));
+        }
+
+        // HTML 转义工具函数
+        function escapeHtml(text) {
+            const d = document.createElement('div');
+            d.textContent = text;
+            return d.innerHTML;
+        }
+
+        // ===== 保存世界观/地理设定 =====
+        function saveSetting(type) {
+            const id = type === 'world' ? 'worldSetting' : 'geographySetting';
+            const content = document.getElementById(id).value;
+            const body = {};
+            body[type] = content;
+
+            fetch('/api/settings', {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(body)
+            })
+            .then(r => r.json())
+            .then(() => showToast('保存成功'))
+            .catch(() => showToast('保存失败'));
+        }
+
+        // ===== Toast 消息提示 =====
+        let toastTimer = null;
+
+        function showToast(message, isError) {
+            const toast = document.getElementById('toast');
+            const msgEl = document.getElementById('toastMessage');
+            const icon = document.getElementById('toastIcon');
+            if (toastTimer) clearTimeout(toastTimer);
+
+            msgEl.textContent = message;
+            if (icon) {
+                icon.className = 'mdi ' + (isError ? 'mdi-alert-circle text-red-400' : 'mdi-check-circle text-emerald-400') + ' text-lg';
+            }
+            toast.style.display = 'flex';
+            toast.classList.remove('hiding');
+
+            toastTimer = setTimeout(() => {
+                toast.classList.add('hiding');
+                setTimeout(() => {
+                    toast.style.display = 'none';
+                    toast.classList.remove('hiding');
+                }, 300);
+            }, 3000);
+        }
+
+        // ===== 自定义设定项 =====
+        let customSettings = {{ data.get('custom_settings', [])|tojson }};
+
+        function addNewSetting() {
+            fetch('/api/custom-settings', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ title: '未命名设定', description: '', content: '' })
+            })
+            .then(r => r.json())
+            .then(setting => {
+                customSettings.push(setting);
+                renderCustomSetting(setting);
+                showToast('新设定卡片已添加');
+            })
+            .catch(() => showToast('添加失败'));
+        }
+
+        function renderCustomSetting(setting) {
+            const container = document.getElementById('customSettingsContainer');
+            const div = document.createElement('div');
+            div.className = 'bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden custom-setting-item';
+            div.dataset.id = setting.id;
+            div.innerHTML =
+                '<div class="flex items-center justify-between px-5 py-4 border-b border-slate-100">' +
+                    '<div class="flex items-center gap-2.5 flex-1 min-w-0">' +
+                        '<span class="mdi mdi-cog-outline text-violet-500 text-xl flex-shrink-0"></span>' +
+                        '<div class="flex-1 min-w-0">' +
+                            '<input id="cs_title_' + setting.id + '" class="font-semibold text-sm text-slate-800 bg-transparent border-none w-full focus:outline-none" value="' + escapeHtml(setting.title) + '" placeholder="设定名称">' +
+                            '<input id="cs_desc_' + setting.id + '" class="text-xs text-slate-400 bg-transparent border-none w-full mt-0.5 focus:outline-none" value="' + escapeHtml(setting.description || '') + '" placeholder="简要描述（可选）">' +
+                        '</div>' +
+                    '</div>' +
+                    '<div class="flex items-center gap-1 flex-shrink-0">' +
+                        '<button class="btn-ghost text-xs text-violet-500 hover:bg-violet-50 px-3 py-1.5 rounded-lg font-medium flex items-center gap-1" onclick="saveCustomSetting(' + setting.id + ')">' +
+                            '<span class="mdi mdi-content-save text-sm"></span>保存' +
+                        '</button>' +
+                        '<button class="btn-ghost text-xs text-red-400 hover:bg-red-50 px-2 py-1.5 rounded-lg flex items-center" onclick="deleteCustomSetting(' + setting.id + ')" title="删除">' +
+                            '<span class="mdi mdi-trash-can-outline text-sm"></span>' +
+                        '</button>' +
+                    '</div>' +
+                '</div>' +
+                '<div class="p-5">' +
+                    '<textarea id="cs_content_' + setting.id + '" class="w-full h-32 bg-slate-50 border border-slate-200 rounded-xl p-4 text-sm text-slate-700 leading-relaxed resize-none">' + escapeHtml(setting.content) + '</textarea>' +
+                '</div>';
+            container.appendChild(div);
+            // Move the add card to the end of the grid
+            moveAddSettingCard();
+        }
+
+        function moveAddSettingCard() {
+            const grid = document.getElementById('settingsGrid');
+            if (!grid) return;
+            const addBtn = grid.querySelector('.border-dashed');
+            if (addBtn) {
+                var parent = addBtn.closest('.flex');
+                grid.appendChild(parent || addBtn);
+            }
+        }
+
+        function saveCustomSetting(id) {
+            const title = document.getElementById('cs_title_' + id).value.trim();
+            const description = document.getElementById('cs_desc_' + id).value.trim();
+            const content = document.getElementById('cs_content_' + id).value;
+
+            fetch('/api/custom-settings/' + id, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ title: title, description: description, content: content })
+            })
+            .then(r => r.json())
+            .then(() => {
+                const s = customSettings.find(s => s.id === id);
+                if (s) { s.title = title; s.description = description; s.content = content; }
+                showToast('设定已保存');
+            })
+            .catch(() => showToast('保存失败'));
+        }
+
+        function deleteCustomSetting(id) {
+            if (!confirm('确定要删除该设定吗？')) return;
+            fetch('/api/custom-settings/' + id, { method: 'DELETE' })
+            .then(r => r.json())
+            .then(() => {
+                const item = document.querySelector('.custom-setting-item[data-id="' + id + '"]');
+                if (item) item.remove();
+                customSettings = customSettings.filter(s => s.id !== id);
+                showToast('设定已删除');
+            })
+            .catch(() => showToast('删除失败'));
+        }
+
+        // ===== 属性 CRUD（子卡内 - **key**：value） =====
+        // 显示内联添加属性的表单输入框
+        function showAddPropForm(btn, subId, type) {
+            const container = btn.parentElement;
+            if (!container) return;
+            const existing = container.querySelector('.add-prop-form');
+            if (existing) existing.remove();
+
+            const form = document.createElement('div');
+            form.className = 'add-prop-form flex items-center gap-2 mt-2';
+            form.innerHTML =
+                '<input class="add-prop-key flex-1 bg-white border border-slate-300 rounded-lg px-2 py-1.5 text-xs text-slate-700" placeholder="键(可选)" style="max-width:120px">' +
+                '<input class="add-prop-value flex-[2] bg-white border border-slate-300 rounded-lg px-2 py-1.5 text-xs text-slate-700" placeholder="值">' +
+                '<button class="text-xs bg-blue-500 text-white px-2.5 py-1.5 rounded-lg hover:bg-blue-600" onclick="confirmAddProp(this, \'' + subId + '\', \'' + type + '\')">确认</button>' +
+                '<button class="text-xs text-slate-400 hover:text-slate-600 px-2 py-1.5" onclick="this.closest(\'.add-prop-form\').remove()">取消</button>';
+            container.insertBefore(form, btn);
+            form.querySelector('.add-prop-key').focus();
+        }
+
+        function confirmAddProp(btn, subId, type) {
+            const form = btn.closest('.add-prop-form');
+            const key = form.querySelector('.add-prop-key').value.trim();
+            const value = form.querySelector('.add-prop-value').value.trim();
+            if (!value) { showToast('请输入属性值'); return; }
+
+            fetch('/api/parsed/' + type + '/properties', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ sub_id: subId, key: key, value: value })
+            })
+            .then(r => r.json())
+            .then(prop => {
+                const content = form.closest('.sub-card-content').querySelector('.space-y-1');
+                const addBtn = content.querySelector('.add-prop-form + button') || content.querySelector('button:last-child');
+                const propHtml =
+                    '<div class="prop-item py-1.5 group" data-prop-id="' + prop.id + '">' +
+                        '<div class="flex items-start gap-2">' +
+                            (key ? '<span class="text-xs font-medium text-slate-500 min-w-[80px] pt-0.5 flex-shrink-0 prop-key">' + escapeHtml(key) + '</span>' : '') +
+                            '<div class="flex-1 text-slate-600 text-sm markdown-value' + (key ? '' : ' pl-[88px]') + '">' + simpleMarkdown(value) + '</div>' +
+                            '<div class="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity flex-shrink-0 pt-0.5">' +
+                                '<button class="text-slate-400 hover:text-blue-500 p-0.5" title="编辑" onclick="editPropModal(\'' + prop.id + '\', \'' + type + '\')"><span class="mdi mdi-pencil-circle text-sm"></span></button>' +
+                                '<button class="text-slate-400 hover:text-red-500 p-0.5" title="删除" onclick="deleteProp(\'' + prop.id + '\', \'' + type + '\')"><span class="mdi mdi-delete-circle text-sm"></span></button>' +
+                            '</div>' +
+                        '</div>' +
+                    '</div>';
+                const temp = document.createElement('div');
+                temp.innerHTML = propHtml;
+                const propEl = temp.firstElementChild;
+                content.insertBefore(propEl, addBtn);
+                form.remove();
+                showToast('属性已添加');
+            })
+            .catch(() => showToast('添加失败'));
+        }
+
+        function editPropModal(propId, type) {
+            const item = document.querySelector('.prop-item[data-prop-id="' + propId + '"]');
+            if (!item) return;
+            const keyEl = item.querySelector('.prop-key');
+            const valEl = item.querySelector('.prop-value');
+            document.getElementById('propEditId').value = propId;
+            document.getElementById('propEditType').value = type;
+            document.getElementById('propEditKey').value = keyEl ? keyEl.textContent : '';
+            document.getElementById('propEditValue').value = valEl ? valEl.textContent : '';
+            document.getElementById('propEditModal').classList.remove('hidden');
+        }
+
+        function hidePropEditModal() {
+            document.getElementById('propEditModal').classList.add('hidden');
+        }
+
+        function confirmPropEdit() {
+            const propId = document.getElementById('propEditId').value;
+            const type = document.getElementById('propEditType').value;
+            const key = document.getElementById('propEditKey').value.trim();
+            const value = document.getElementById('propEditValue').value.trim();
+
+            fetch('/api/parsed/' + type + '/properties/' + propId, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ key: key, value: value })
+            })
+            .then(r => r.json())
+            .then(function(res) {
+                if (res.error) { showToast('保存失败: ' + res.error, true); return; }
+                hidePropEditModal();
+                location.reload();
+            })
+            .catch(function() { showToast('保存失败', true); });
+        }
+
+        function deleteProp(propId, type) {
+            if (!confirm('确定要删除该属性吗？')) return;
+            fetch('/api/parsed/' + type + '/properties/' + propId, { method: 'DELETE' })
+            .then(r => r.json())
+            .then(() => {
+                const item = document.querySelector('.prop-item[data-prop-id="' + propId + '"]');
+                if (item) item.remove();
+                showToast('属性已删除');
+            })
+            .catch(() => showToast('删除失败'));
+        }
+
+        // ===== 脉络事件弹窗（新增子卡 + 梗概/章节等属性） =====
+        var _currentStoryCardId = null;
+
+        // 打开新增脉络事件弹窗
+        function showAddStorySubForm(cardId) {
+            _currentStoryCardId = cardId;
+            document.getElementById('storySubModal').classList.remove('hidden');
+            document.getElementById('storySubTitle').value = '';
+            document.getElementById('storySubSummary').value = '';
+            document.getElementById('storySubChapters').value = '';
+            document.getElementById('storySubChaptersDetail').value = '';
+            document.getElementById('storySubContent').value = '';
+            setTimeout(function() { document.getElementById('storySubTitle').focus(); }, 100);
+        }
+
+        // 关闭脉络事件弹窗
+        function hideStorySubModal(e) {
+            if (e && e.target && !e.target.closest('.relative')) {
+                document.getElementById('storySubModal').classList.add('hidden');
+                return;
+            }
+            document.getElementById('storySubModal').classList.add('hidden');
+        }
+
+        function confirmAddStorySub() {
+            var title = document.getElementById('storySubTitle').value.trim();
+            var summary = document.getElementById('storySubSummary').value.trim();
+            var chapters = document.getElementById('storySubChapters').value.trim();
+            var chaptersDetail = document.getElementById('storySubChaptersDetail').value.trim();
+            var content = document.getElementById('storySubContent').value.trim();
+
+            if (!title) { showToast('请输入篇名'); return; }
+
+            var cardId = _currentStoryCardId;
+            if (!cardId) { showToast('缺少卡片ID'); return; }
+
+            // Step 1: create subcard with title
+            fetch('/api/parsed/st/subcards', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ card_id: cardId, sub_title: title })
+            })
+            .then(function(r) { return r.json(); })
+            .then(function(sub) {
+                var promises = [];
+                // Step 2: create properties for each field
+                if (summary) {
+                    promises.push(
+                        fetch('/api/parsed/st/properties', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ sub_id: sub.id, key: '梗概', value: summary })
+                        }).then(function(r) { return r.json(); })
+                    );
+                }
+                if (chapters) {
+                    promises.push(
+                        fetch('/api/parsed/st/properties', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ sub_id: sub.id, key: '预计章数', value: chapters })
+                        }).then(function(r) { return r.json(); })
+                    );
+                }
+                if (chaptersDetail) {
+                    promises.push(
+                        fetch('/api/parsed/st/properties', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ sub_id: sub.id, key: '具体章节', value: chaptersDetail })
+                        }).then(function(r) { return r.json(); })
+                    );
+                }
+                if (content) {
+                    promises.push(
+                        fetch('/api/parsed/st/properties', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ sub_id: sub.id, key: '实现内容', value: content })
+                        }).then(function(r) { return r.json(); })
+                    );
+                }
+
+                return Promise.all(promises).then(function() {
+                    return sub;
+                });
+            })
+            .then(function(sub) {
+                hideStorySubModal();
+                // Dynamically render the new subcard in the DOM
+                var container = document.querySelector('[data-card-id="' + cardId + '"]');
+                if (container) {
+                    var body = container.nextElementSibling;
+                    var inner = body ? body.querySelector('.px-5.pb-5') || body.querySelector('.space-y-3') : null;
+                    if (inner) {
+                        var addBtn = inner.querySelector('button:last-child');
+                        var subHtml =
+                            '<div class="sub-card border border-slate-200 rounded-xl overflow-hidden" data-sub-id="' + sub.id + '">' +
+                                '<div class="flex items-center justify-between px-4 py-3 cursor-pointer hover:bg-slate-50 transition-colors" onclick="toggleBgSubCard(this)">' +
+                                    '<div class="flex items-center gap-2 min-w-0">' +
+                                        '<span class="mdi mdi-chevron-right text-slate-400 text-lg flex-shrink-0 transition-transform duration-300"></span>' +
+                                        '<span class="text-sm font-medium text-slate-700 truncate sub-title-text">' + escapeHtml(title) + '</span>' +
+                                    '</div>' +
+                                    '<div class="flex items-center gap-1 flex-shrink-0 ml-2" onclick="event.stopPropagation()">' +
+                                        '<button class="text-slate-400 hover:text-blue-500 p-1 rounded transition-colors" title="编辑事件名称" onclick="renameSubcard(\'' + sub.id + '\', \'st\')">' +
+                                            '<span class="mdi mdi-pencil text-sm"></span>' +
+                                        '</button>' +
+                                        '<button class="text-slate-400 hover:text-red-500 p-1 rounded transition-colors" title="删除事件" onclick="deleteSubcard(\'' + sub.id + '\', \'st\')">' +
+                                            '<span class="mdi mdi-delete text-sm"></span>' +
+                                        '</button>' +
+                                    '</div>' +
+                                '</div>' +
+                                '<div class="sub-card-content bg-slate-50 border-t border-slate-200" style="display: none;">' +
+                                    '<div class="p-3 space-y-1">' +
+                                        (summary ? '<div class="prop-item flex items-start gap-2 py-1.5 border-b border-slate-100 group" data-prop-id="temp"><span class="text-xs font-medium text-slate-500 min-w-[80px] pt-0.5 flex-shrink-0 prop-key">梗概</span><span class="text-slate-600 flex-1 text-sm markdown-value">' + simpleMarkdown(summary) + '</span></div>' : '') +
+                                        (chapters ? '<div class="prop-item flex items-start gap-2 py-1.5 border-b border-slate-100 group" data-prop-id="temp"><span class="text-xs font-medium text-slate-500 min-w-[80px] pt-0.5 flex-shrink-0 prop-key">预计章数</span><span class="text-slate-600 flex-1 text-sm">' + escapeHtml(chapters) + '</span></div>' : '') +
+                                        (chaptersDetail ? '<div class="prop-item flex items-start gap-2 py-1.5 border-b border-slate-100 group" data-prop-id="temp"><span class="text-xs font-medium text-slate-500 min-w-[80px] pt-0.5 flex-shrink-0 prop-key">具体章节</span><span class="text-slate-600 flex-1 text-sm">' + escapeHtml(chaptersDetail) + '</span></div>' : '') +
+                                        (content ? '<div class="prop-item flex items-start gap-2 py-1.5 border-b border-slate-100 group" data-prop-id="temp"><span class="text-xs font-medium text-slate-500 min-w-[80px] pt-0.5 flex-shrink-0 prop-key">实现内容</span><span class="text-slate-600 flex-1 text-sm markdown-value">' + simpleMarkdown(content) + '</span></div>' : '') +
+                                        '<button class="text-xs text-blue-500 hover:text-blue-700 flex items-center gap-1 mt-2 px-1 py-1 rounded hover:bg-blue-50 transition-colors" onclick="showAddPropForm(this, \'' + sub.id + '\', \'st\')">' +
+                                            '<span class="mdi mdi-plus-circle text-sm"></span>新增属性' +
+                                        '</button>' +
+                                    '</div>' +
+                                '</div>' +
+                            '</div>';
+                        var temp = document.createElement('div');
+                        temp.innerHTML = subHtml;
+                        inner.insertBefore(temp.firstElementChild, addBtn);
+                        showToast('事件已添加');
+                    }
+                } else {
+                    // fallback: reload page
+                    location.reload();
+                }
+            })
+            .catch(function(e) { showToast('添加失败: ' + (e.message || '未知错误')); });
+        }
+
+        // ===== 卡片 CRUD（H2 级别） =====
+        // 重命名卡片
+        function renameCard(cardId, type) {
+            const header = document.querySelector('[data-card-id="' + cardId + '"]');
+            if (!header) return;
+            const titleEl = header.querySelector('.card-title-text');
+            const oldTitle = titleEl ? titleEl.textContent : '';
+            const newTitle = prompt('请输入卡片新名称：', oldTitle);
+            if (!newTitle || !newTitle.trim() || newTitle === oldTitle) return;
+
+            fetch('/api/parsed/' + type + '/cards/' + cardId, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ title: newTitle.trim() })
+            })
+            .then(r => r.json())
+            .then(() => {
+                if (titleEl) titleEl.textContent = newTitle.trim();
+                showToast('卡片已重命名');
+            })
+            .catch(() => showToast('重命名失败'));
+        }
+
+        // ===== 子卡 CRUD（H3 级别） =====
+        // 显示内联添加子卡的表单
+        function showAddSubForm(btn, cardId, type) {
+            const container = btn.parentElement;
+            const existing = container.querySelector('.add-sub-form');
+            if (existing) existing.remove();
+
+            const form = document.createElement('div');
+            form.className = 'add-sub-form flex items-center gap-2 mt-2';
+            form.innerHTML =
+                '<input class="add-sub-title flex-1 bg-white border border-slate-300 rounded-lg px-2 py-1.5 text-xs text-slate-700" placeholder="子卡名称">' +
+                '<button class="text-xs bg-blue-500 text-white px-2.5 py-1.5 rounded-lg hover:bg-blue-600" onclick="confirmAddSub(this, \'' + cardId + '\', \'' + type + '\')">确认</button>' +
+                '<button class="text-xs text-slate-400 hover:text-slate-600 px-2 py-1.5" onclick="this.closest(\'.add-sub-form\').remove()">取消</button>';
+            container.insertBefore(form, btn);
+            form.querySelector('.add-sub-title').focus();
+        }
+
+        // 确认添加子卡：调 API 创建后渲染 DOM
+        function confirmAddSub(btn, cardId, type) {
+            const form = btn.closest('.add-sub-form');
+            const title = form.querySelector('.add-sub-title').value.trim();
+            if (!title) { showToast('请输入子卡名称'); return; }
+
+            fetch('/api/parsed/' + type + '/subcards', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ card_id: cardId, sub_title: title })
+            })
+            .then(r => r.json())
+            .then(sub => {
+                if (!sub || !sub.id) { showToast('添加失败: 无效响应', true); return; }
+                const container = form.parentElement;
+                const addBtn = form.nextElementSibling;
+                const subHtml =
+                    '<div class="sub-card border border-slate-200 rounded-xl overflow-hidden" data-sub-id="' + sub.id + '">' +
+                        '<div class="flex items-center justify-between px-4 py-3 cursor-pointer hover:bg-slate-50 transition-colors" onclick="toggleBgSubCard(this)">' +
+                            '<div class="flex items-center gap-2 min-w-0">' +
+                                '<span class="mdi mdi-chevron-right text-slate-400 text-lg flex-shrink-0 transition-transform duration-300"></span>' +
+                                '<span class="text-sm font-medium text-slate-700 truncate sub-title-text">' + escapeHtml(title) + '</span>' +
+                            '</div>' +
+                            '<div class="flex items-center gap-1 flex-shrink-0 ml-2" onclick="event.stopPropagation()">' +
+                                '<button class="text-slate-400 hover:text-blue-500 p-1 rounded transition-colors" title="编辑子卡名称" onclick="renameSubcard(\'' + sub.id + '\', \'' + type + '\')">' +
+                                    '<span class="mdi mdi-pencil text-sm"></span>' +
+                                '</button>' +
+                                '<button class="text-slate-400 hover:text-red-500 p-1 rounded transition-colors" title="删除子卡" onclick="deleteSubcard(\'' + sub.id + '\', \'' + type + '\')">' +
+                                    '<span class="mdi mdi-delete text-sm"></span>' +
+                                '</button>' +
+                            '</div>' +
+                        '</div>' +
+                        '<div class="sub-card-content bg-slate-50 border-t border-slate-200" style="display: none;">' +
+                            '<div class="p-3 space-y-1">' +
+                                '<button class="text-xs text-blue-500 hover:text-blue-700 flex items-center gap-1 mt-2 px-1 py-1 rounded hover:bg-blue-50 transition-colors" onclick="showAddPropForm(this, \'' + sub.id + '\', \'' + type + '\')">' +
+                                    '<span class="mdi mdi-plus-circle text-sm"></span>新增属性' +
+                                '</button>' +
+                            '</div>' +
+                        '</div>' +
+                    '</div>';
+                const temp = document.createElement('div');
+                temp.innerHTML = subHtml;
+                const subEl = temp.firstElementChild;
+                container.insertBefore(subEl, addBtn);
+                form.remove();
+                showToast('子卡已添加');
+            })
+            .catch(() => showToast('添加失败'));
+        }
+
+        // 重命名子卡
+        function renameSubcard(subId, type) {
+            openSubCardModal(subId, type);
+        }
+
+        // ===== 可视化属性卡片编辑器 =====
+        let _propCardsData = [];
+
+        function renderPropCards() {
+            var list = document.getElementById('propCardsList');
+            var html = '';
+            for (var i = 0; i < _propCardsData.length; i++) {
+                var p = _propCardsData[i];
+                html += buildPropCardHtml(i, p);
+            }
+            if (_propCardsData.length === 0) {
+                html = '<div class="text-xs text-slate-300 text-center py-8">暂无属性，点击下方按钮添加</div>';
+            }
+            list.innerHTML = html;
+        }
+
+        function buildPropCardHtml(idx, p) {
+            var type = p.type;
+            var key = escapeHtml(p.key || '');
+            var val = escapeHtml(p.value || '');
+            var moveBtns = '<div class="flex flex-col gap-0.5 mr-1 flex-shrink-0"><button class="text-slate-300 hover:text-slate-600 p-0 leading-none text-xs" onclick="event.stopPropagation();movePropCard(event,' + idx + ',-1)" title="上移">&#9650;</button><button class="text-slate-300 hover:text-slate-600 p-0 leading-none text-xs" onclick="event.stopPropagation();movePropCard(event,' + idx + ',1)" title="下移">&#9660;</button></div>';
+
+            if (type === 'pair') {
+                var preview = '<span class="text-xs font-medium text-slate-500 bg-white border border-slate-200 rounded px-2 py-0.5 flex-shrink-0 min-w-[72px] text-center">' + key + '</span><div class="flex-1 text-sm text-slate-700 min-w-0 break-words">' + val + '</div>';
+            } else if (type === 'heading') {
+                var preview = '<h4 class="text-sm font-semibold text-purple-500 flex-1">' + key + '</h4>';
+                if (val) preview += '<div class="text-sm text-slate-500 flex-1">' + val + '</div>';
+            } else {
+                var preview = '<div class="flex-1 text-sm text-slate-600 min-w-0 break-words">' + val + '</div>';
+            }
+
+            var borderColor = type === 'pair' ? 'hover:border-blue-300' : type === 'heading' ? 'hover:border-purple-300' : 'hover:border-slate-400';
+            var typeLabel = type === 'pair' ? '键值对' : type === 'heading' ? '标题行' : '纯文本';
+
+            return '<div class="prop-card bg-slate-50 border border-slate-200 rounded-lg p-2.5 group ' + borderColor + ' transition-colors cursor-pointer" data-idx="' + idx + '" data-type="' + type + '" onclick="togglePropCardEdit(this)">' +
+                '<div class="card-preview flex items-start gap-2">' +
+                    moveBtns +
+                    preview +
+                    '<div class="flex items-center gap-0.5 opacity-0 group-hover:opacity-100 flex-shrink-0"><span class="text-[10px] text-slate-300">' + typeLabel + '</span><button class="text-slate-400 hover:text-red-500 p-0.5" onclick="event.stopPropagation();deletePropCard(' + idx + ')" title="删除">&times;</button></div>' +
+                '</div>' +
+                '<div class="card-edit hidden mt-2 pt-2 border-t border-slate-200 space-y-2" onclick="event.stopPropagation()">' +
+                    (type !== 'item' ? '<input class="edit-key w-full bg-white border border-blue-200 rounded px-3 py-1.5 text-sm" placeholder="键名" value="' + (p.key ? escapeHtml(p.key) : '') + '">' : '') +
+                    (type !== 'heading' ? '<textarea class="edit-val w-full bg-white border border-blue-200 rounded px-3 py-2 text-sm" rows="3" placeholder="值内容">' + (p.value ? escapeHtml(p.value) : '') + '</textarea>' : '') +
+                    '<div class="flex gap-2 justify-end"><button class="text-xs bg-slate-200 hover:bg-slate-300 text-slate-600 px-3 py-1 rounded font-medium" onclick="cancelPropCardEdit(this)">取消</button><button class="text-xs bg-blue-500 hover:bg-blue-600 text-white px-3 py-1 rounded font-medium" onclick="savePropCard(' + idx + ')">保存</button></div>' +
+                '</div>' +
+            '</div>';
+        }
+
+        function togglePropCardEdit(card) {
+            var edit = card.querySelector('.card-edit');
+            if (edit.classList.contains('hidden')) {
+                card.classList.add('ring-2', 'ring-blue-200', 'bg-white');
+                edit.classList.remove('hidden');
+                // Focus first input
+                var inp = edit.querySelector('input, textarea');
+                if (inp) setTimeout(function(){ inp.focus(); }, 50);
+            }
+        }
+
+        function savePropCard(idx) {
+            var card = document.querySelector('#propCardsList .prop-card[data-idx="' + idx + '"]');
+            if (!card) return;
+            var type = card.getAttribute('data-type');
+            var keyEl = card.querySelector('.edit-key');
+            var valEl = card.querySelector('.edit-val');
+            _propCardsData[idx].key = keyEl ? keyEl.value.trim() : '';
+            _propCardsData[idx].value = valEl ? valEl.value.trim() : '';
+            if (type === 'pair' && !_propCardsData[idx].key && !_propCardsData[idx].value) {
+                _propCardsData.splice(idx, 1);
+            }
+            if (type === 'heading' && !_propCardsData[idx].key) {
+                _propCardsData.splice(idx, 1);
+            }
+            if (type === 'item' && !_propCardsData[idx].value) {
+                _propCardsData.splice(idx, 1);
+            }
+            renderPropCards();
+        }
+
+        function cancelPropCardEdit(btn) {
+            renderPropCards();
+        }
+
+        function addPropCard(type) {
+            var item = { type: type, key: '', value: '' };
+            _propCardsData.push(item);
+            renderPropCards();
+            // Auto-open edit mode for the new card
+            setTimeout(function() {
+                var cards = document.querySelectorAll('#propCardsList .prop-card');
+                var last = cards[cards.length - 1];
+                if (last) togglePropCardEdit(last);
+            }, 50);
+        }
+
+        function deletePropCard(idx) {
+            _propCardsData.splice(idx, 1);
+            renderPropCards();
+        }
+
+        function movePropCard(event, idx, dir) {
+            event.stopPropagation();
+            var newIdx = idx + dir;
+            if (newIdx < 0 || newIdx >= _propCardsData.length) return;
+            var tmp = _propCardsData[idx];
+            _propCardsData[idx] = _propCardsData[newIdx];
+            _propCardsData[newIdx] = tmp;
+            renderPropCards();
+        }
+
+        function cardsToText() {
+            var lines = [];
+            for (var i = 0; i < _propCardsData.length; i++) {
+                var p = _propCardsData[i];
+                if (p.type === 'pair') {
+                    lines.push('- **' + p.key + '**：' + p.value);
+                } else if (p.type === 'heading') {
+                    lines.push('#### ' + p.key);
+                    if (p.value) lines.push(p.value);
+                } else {
+                    lines.push('- ' + p.value);
+                }
+            }
+            return lines.join('\n');
+        }
+
+        function textToCards(text) {
+            var props = [];
+            var lines = text.split('\n');
+            for (var i = 0; i < lines.length; i++) {
+                var line = lines[i].trim();
+                if (!line) continue;
+                var m = line.match(/^-\s*\*\*(.+?)\*\*[：:]\s*(.*)/);
+                if (m) { props.push({ type: 'pair', key: m[1].trim(), value: m[2].trim() }); continue; }
+                var h = line.match(/^####\s+(.+)/);
+                if (h) { props.push({ type: 'heading', key: h[1].trim(), value: '' }); continue; }
+                var item = line.match(/^-\s+(.+)/);
+                if (item) { props.push({ type: 'item', key: '', value: item[1].trim() }); continue; }
+                props.push({ type: 'item', key: '', value: line });
+            }
+            return props;
+        }
+
+        // ===== AI 深化子卡内容（双栏对比模式） =====
+        let _deepenBusy = false;
+
+        function aiDeepenSubCard() {
+            if (_deepenBusy) return;
+            var text = cardsToText();
+            if (!text) { showToast('内容为空', true); return; }
+
+            _deepenBusy = true;
+            var btn = document.getElementById('btnDeepen');
+            btn.disabled = true;
+            btn.innerHTML = '<span class="mdi mdi-loading spinner text-sm"></span> 深化中...';
+
+            fetch('/api/writer/deepen-card', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ content: text })
+            })
+            .then(function(r) { return r.json(); })
+            .then(function(res) {
+                if (res.error) { showToast('深化失败: ' + res.error, true); return; }
+                document.getElementById('compareOriginal').value = text;
+                document.getElementById('compareDeepen').value = res.content || '';
+                document.getElementById('editSingleMode').classList.add('hidden');
+                document.getElementById('editCompareMode').classList.remove('hidden');
+            })
+            .catch(function() { showToast('网络错误', true); })
+            .finally(function() {
+                _deepenBusy = false;
+                btn.disabled = false;
+                btn.innerHTML = '<span class="mdi mdi-auto-fix text-sm"></span> AI 深化';
+            });
+        }
+
+        function useOriginal() {
+            var text = document.getElementById('compareOriginal').value;
+            _propCardsData = textToCards(text);
+            renderPropCards();
+            document.getElementById('editCompareMode').classList.add('hidden');
+            document.getElementById('editSingleMode').classList.remove('hidden');
+        }
+
+        function useAIDeepen() {
+            var text = document.getElementById('compareDeepen').value;
+            _propCardsData = textToCards(text);
+            renderPropCards();
+            document.getElementById('editCompareMode').classList.add('hidden');
+            document.getElementById('editSingleMode').classList.remove('hidden');
+        }
+
+        // ===== 子卡编辑弹窗 =====
+        let _modalSubId = '';
+        let _modalType = '';
+
+        function openSubCardModal(subId, type) {
+            document.getElementById('editCompareMode').classList.add('hidden');
+            document.getElementById('editSingleMode').classList.remove('hidden');
+
+            var item = document.querySelector('[data-sub-id="' + subId + '"]');
+            if (!item) return;
+            var titleEl = item.querySelector('.sub-title-text');
+            var title = titleEl ? titleEl.textContent.trim() : '';
+
+            // Parse property items from DOM
+            _propCardsData = [];
+            var propItems = item.querySelectorAll('.prop-item');
+            propItems.forEach(function(pi) {
+                var keyEl = pi.querySelector('.prop-key');
+                var valEl = pi.querySelector('.prop-value');
+                var k = keyEl ? keyEl.textContent.trim() : '';
+                var v = valEl ? valEl.textContent.trim() : '';
+                if (k && v) {
+                    _propCardsData.push({ type: 'pair', key: k, value: v });
+                } else if (k && !v) {
+                    // Check if it's a heading type
+                    var isHeading = pi.querySelector('h4') !== null || pi.querySelector('.font-semibold') !== null;
+                    if (isHeading) {
+                        _propCardsData.push({ type: 'heading', key: k, value: '' });
+                    } else {
+                        _propCardsData.push({ type: 'pair', key: k, value: v });
+                    }
+                } else if (v) {
+                    _propCardsData.push({ type: 'item', key: '', value: v });
+                }
+            });
+            renderPropCards();
+
+            _modalSubId = subId;
+            _modalType = type;
+            document.getElementById('subCardTitle').value = title;
+            document.getElementById('subCardId').value = subId;
+            document.getElementById('subCardType').value = type;
+            document.getElementById('subCardModal').classList.remove('hidden');
+        }
+
+        function hideSubCardModal() {
+            document.getElementById('subCardModal').classList.add('hidden');
+        }
+
+        function saveSubCardModal() {
+            var subId = document.getElementById('subCardId').value;
+            var type = document.getElementById('subCardType').value;
+            var title = document.getElementById('subCardTitle').value.trim();
+            if (!title) { showToast('请输入标题', true); return; }
+
+            // Filter out empty items
+            var props = [];
+            for (var i = 0; i < _propCardsData.length; i++) {
+                var p = _propCardsData[i];
+                if (p.type === 'pair' && p.key && p.value) {
+                    props.push({ type: 'pair', key: p.key, value: p.value });
+                } else if (p.type === 'heading' && p.key) {
+                    var h = { type: 'heading', key: p.key, value: '' };
+                    if (p.value) h.value = p.value;
+                    props.push(h);
+                } else if (p.type === 'item' && p.value) {
+                    props.push({ type: 'item', key: '', value: p.value });
+                }
+            }
+
+            fetch('/api/parsed/' + type + '/subcards/' + subId + '/bulk', {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ sub_title: title, properties: props })
+            })
+            .then(function(r) { return r.json(); })
+            .then(function(res) {
+                if (res.error) { showToast('保存失败: ' + res.error, true); return; }
+                showToast('保存成功');
+                hideSubCardModal();
+                location.reload();
+            })
+            .catch(function() { showToast('保存失败', true); });
+        }
+
+        function deleteSubcard(subId, type) {
+            if (!confirm('确定要删除该子卡及其所有属性吗？')) return;
+            fetch('/api/parsed/' + type + '/subcards/' + subId, { method: 'DELETE' })
+            .then(r => r.json())
+            .then(() => {
+                const item = document.querySelector('[data-sub-id="' + subId + '"]');
+                if (item) item.remove();
+                showToast('子卡已删除');
+            })
+            .catch(() => showToast('删除失败'));
+        }
+
+        // ===== Markdown 渲染 =====
+        // 简单 Markdown 转换（粗体、代码、引用、hr 等）
+        function simpleMarkdown(text) {
+            try {
+                if (!text) return '';
+                var s = text
+                    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+                var lines = s.split('\n');
+                var result = [];
+                var inTable = false;
+                var tableRows = [];
+
+                for (var i = 0; i < lines.length; i++) {
+                    var line = lines[i];
+                    var isTableLine = /^\s*\|/.test(line);
+
+                    if (isTableLine) {
+                        inTable = true;
+                        tableRows.push(line);
+                    } else if (inTable && line.trim() === '') {
+                        // blank lines inside a table block — keep collecting
+                        continue;
+                    } else {
+                        if (inTable) {
+                            result.push(buildTableHtml(tableRows));
+                            inTable = false; tableRows = [];
+                        }
+                        var processed = line
+                            .replace(/^---+$/, '<hr>')
+                            .replace(/^&gt;\s?(.*)$/, '<blockquote><p>$1</p></blockquote>')
+                            .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+                            .replace(/`(.+?)`/g, '<code>$1</code>');
+                        result.push(processed);
+                    }
+                }
+                if (inTable) result.push(buildTableHtml(tableRows));
+
+                return result.join('<br>');
+
+                function buildTableHtml(rows) {
+                    var html = '<table class="min-w-full text-xs border-collapse my-2">';
+                    var headerDone = false;
+                    for (var r = 0; r < rows.length; r++) {
+                        var rawCells = rows[r].split('|');
+                        var cells = [];
+                        for (var ci = 0; ci < rawCells.length; ci++) {
+                            var ct = rawCells[ci].trim();
+                            if (ct !== '') cells.push(ct);
+                        }
+                        // skip separator rows (all cells are dashes/colons/spaces)
+                        var allSep = cells.length > 0 && cells.every(function(c) { return /^[-:\s]+$/.test(c); });
+                        if (allSep) { headerDone = true; continue; }
+                        var tag = !headerDone ? 'th' : 'td';
+                        headerDone = true;
+                        html += '<tr>';
+                        for (var c = 0; c < cells.length; c++) {
+                            var cell = cells[c].replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+                            html += '<' + tag + ' class="border border-slate-300 px-2 py-1 text-left">' + cell + '</' + tag + '>';
+                        }
+                        html += '</tr>';
+                    }
+                    return html + '</table>';
+                }
+            } catch(e) { return text || ''; }
+        }
+
+        // 遍历页面中所有 .markdown-value 元素，执行渲染
+        function renderMarkdown() {
+            document.querySelectorAll('.markdown-value').forEach(function(el) {
+                try {
+                    if (el.dataset.rendered) return;
+                    var text = el.textContent;
+                    if (text.trim()) {
+                        el.innerHTML = simpleMarkdown(text);
+                        el.dataset.rendered = '1';
+                    }
+                } catch(e) {}
+            });
+        }
+
+        document.addEventListener('DOMContentLoaded', function() {
+            customSettings.forEach(function(s) { renderCustomSetting(s); });
+            renderMarkdown();
+        });
+
+        // ===== 同步时间显示 =====
+        function updateSyncTime() {
+            fetch('/api/sync-time')
+                .then(r => r.json())
+                .then(data => {
+                    document.getElementById('syncTime').textContent = '最后同步：' + data.sync_time;
+                })
+                .catch(function() {});
+        }
+
+        // ===== 新增卡片（通用的 H2 新增，用于 bg/st 类型，ch 使用 addCharacterCard） =====
+        function addCard(type) {
+            const title = prompt('请输入卡片名称：');
+            if (!title || !title.trim()) return;
+
+            fetch('/api/parsed/' + type + '/cards', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ title: title.trim() })
+            })
+            .then(r => r.json())
+            .then(card => {
+                var tabId = type === 'bg' ? 'tab1' : type === 'ch' ? 'tab2' : 'tab3';
+                var container = document.querySelector('#' + tabId + ' .space-y-4, #' + tabId + ' .space-y-5, #' + tabId);
+                const addBtn = container ? (container.querySelector('.flex.justify-center') || container.querySelector('button:last-child')) : null;
+
+                const cardHtml =
+                    '<div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">' +
+                        '<div class="collapse-header flex items-center justify-between px-5 py-3.5 hover:bg-slate-50 transition-colors" onclick="toggleBgCard(this)" data-card-id="' + card.id + '">' +
+                            '<div class="flex items-center gap-2.5 min-w-0 flex-1">' +
+                                '<span class="mdi ' + (type === 'st' ? 'mdi-timeline-text text-emerald-500' : 'mdi-book-open-outline text-blue-500') + ' text-lg flex-shrink-0"></span>' +
+                                '<h3 class="font-semibold text-slate-800 text-sm card-title-text">' + escapeHtml(title.trim()) + '</h3>' +
+                            '</div>' +
+                            '<div class="flex items-center gap-1 flex-shrink-0 ml-2" onclick="event.stopPropagation()">' +
+                                '<button class="text-slate-400 hover:text-blue-500 p-1 rounded" title="编辑" onclick="renameCard(\'' + card.id + '\', \'' + type + '\')">' +
+                                    '<span class="mdi mdi-pencil text-sm"></span>' +
+                                '</button>' +
+                                '<button class="text-slate-400 hover:text-red-500 p-1 rounded" title="删除" onclick="deleteCard(\'' + card.id + '\', \'' + type + '\')">' +
+                                    '<span class="mdi mdi-delete text-sm"></span>' +
+                                '</button>' +
+                                '<span class="mdi mdi-chevron-down text-slate-400 text-lg transition-transform duration-300"></span>' +
+                            '</div>' +
+                        '</div>' +
+                        '<div class="collapse-body">' +
+                            '<div class="px-5 pb-5 space-y-3">' +
+                                (type === 'st'
+                                    ? '<button class="text-xs text-blue-500 hover:text-blue-700 flex items-center gap-1 px-1 py-1 rounded hover:bg-blue-50 transition-colors" onclick="showAddStorySubForm(\'' + card.id + '\')">' +
+                                        '<span class="mdi mdi-plus-box text-sm"></span>新增事件' +
+                                    '</button>'
+                                    : '<button class="text-xs text-blue-500 hover:text-blue-700 flex items-center gap-1 px-1 py-1 rounded hover:bg-blue-50 transition-colors" onclick="showAddSubForm(this, \'' + card.id + '\', \'' + type + '\')">' +
+                                        '<span class="mdi mdi-plus-box text-sm"></span>新增子卡' +
+                                    '</button>'
+                                ) +
+                            '</div>' +
+                        '</div>' +
+                    '</div>';
+
+                const temp = document.createElement('div');
+                temp.innerHTML = cardHtml;
+                const newCard = temp.firstElementChild;
+                if (container) {
+                    container.insertBefore(newCard, addBtn);
+                }
+                showToast('卡片已添加');
+            })
+            .catch(function(e) { showToast('添加失败: ' + e.message); });
+        }
+
+        function deleteCard(cardId, type) {
+            if (!confirm('确认删除此卡片？所有子卡和内容也将被删除。')) return;
+            fetch('/api/parsed/' + type + '/cards/' + cardId, { method: 'DELETE' })
+                .then(function(r) { return r.json(); })
+                .then(function(data) {
+                    if (data.success) {
+                        location.reload();
+                    } else {
+                        showToast(data.error || '删除失败', true);
+                    }
+                })
+                .catch(function(e) { showToast('删除失败', true); });
+        }
+
+        // ===== 角色创建向导（ch 类型专用） =====
+        // 三步走：①弹窗输入名字 → ②弹窗输入时期 → ③弹出表单填 6 个属性
+        function addCharacterCard() {
+            var name = prompt('请输入角色名字');
+            if (!name || !name.trim()) return;
+            name = name.trim();
+
+            fetch('/api/parsed/ch/cards', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ title: name })
+            })
+            .then(function(r) { return r.json(); })
+            .then(function(card) {
+                var cardId = card.id;
+
+                var period = prompt('请输入角色时期');
+                if (!period || !period.trim()) {
+                    location.reload();
+                    return;
+                }
+                period = period.trim();
+
+                return fetch('/api/parsed/ch/subcards', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ card_id: cardId, sub_title: period })
+                })
+                .then(function(r) { return r.json(); })
+                .then(function(sub) {
+                    showCharacterFormModal(cardId, sub.id, name, period);
+                });
+            })
+            .catch(function(e) { showToast('创建失败: ' + (e.message || '未知错误')); });
+        }
+
+        // 显示角色详细信息表单（性格、人设、经历、门派/阵营、功法\能力、境界）
+        function showCharacterFormModal(cardId, subId, name, period) {
+            var html =
+                '<div id="charFormModal" class="fixed inset-0 z-50 flex items-center justify-center modal-backdrop">' +
+                    '<div class="bg-white rounded-2xl shadow-2xl p-6 w-full max-w-lg mx-4 relative max-h-[90vh] overflow-y-auto">' +
+                        '<h3 class="font-semibold text-slate-800 mb-1">' + escapeHtml(name) + ' - ' + escapeHtml(period) + '</h3>' +
+                        '<p class="text-xs text-slate-400 mb-4">请填写角色详细信息</p>' +
+                        '<div class="space-y-3">' +
+                            '<div><label class="text-xs text-slate-500 mb-1 block">性格</label><textarea id="cf-性格" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm" rows="2"></textarea></div>' +
+                            '<div><label class="text-xs text-slate-500 mb-1 block">人设</label><textarea id="cf-人设" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm" rows="2"></textarea></div>' +
+                            '<div><label class="text-xs text-slate-500 mb-1 block">经历</label><textarea id="cf-经历" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm" rows="2"></textarea></div>' +
+                            '<div><label class="text-xs text-slate-500 mb-1 block">门派/阵营</label><textarea id="cf-门派/阵营" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm" rows="2"></textarea></div>' +
+                            '<div><label class="text-xs text-slate-500 mb-1 block">功法\\能力</label><textarea id="cf-功法\\能力" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm" rows="2"></textarea></div>' +
+                            '<div><label class="text-xs text-slate-500 mb-1 block">境界</label><textarea id="cf-境界" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm" rows="2"></textarea></div>' +
+                        '</div>' +
+                        '<div class="flex gap-2 mt-5">' +
+                            '<button class="flex-1 bg-blue-500 hover:bg-blue-600 text-white text-sm px-4 py-2 rounded-lg font-medium" onclick="confirmCharacterForm(\'' + cardId + '\', \'' + subId + '\')">确认创建</button>' +
+                            '<button class="text-slate-400 hover:text-slate-600 text-sm px-4 py-2 rounded-lg" onclick="closeCharacterFormModal()">取消</button>' +
+                        '</div>' +
+                    '</div>' +
+                '</div>';
+
+            var temp = document.createElement('div');
+            temp.innerHTML = html;
+            document.body.appendChild(temp.firstElementChild);
+        }
+
+        // 提交角色表单：逐一创建属性，完成后刷新页面
+        function confirmCharacterForm(cardId, subId) {
+            var fields = ['性格', '人设', '经历', '门派/阵营', '功法\\能力', '境界'];
+            var promises = [];
+
+            fields.forEach(function(key) {
+                var value = document.getElementById('cf-' + key).value.trim();
+                if (value) {
+                    promises.push(
+                        fetch('/api/parsed/ch/properties', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ sub_id: subId, key: key, value: value })
+                        })
+                        .then(function(r) { return r.json(); })
+                    );
+                }
+            });
+
+            if (promises.length === 0) {
+                closeCharacterFormModal();
+                showToast('角色创建完成');
+                setTimeout(function() { location.reload(); }, 800);
+                return;
+            }
+
+            Promise.all(promises)
+            .then(function() {
+                closeCharacterFormModal();
+                showToast('角色创建完成');
+                setTimeout(function() { location.reload(); }, 800);
+            })
+            .catch(function() { showToast('创建失败'); });
+        }
+
+        function closeCharacterFormModal() {
+            var modal = document.getElementById('charFormModal');
+            if (modal) modal.remove();
+        }
+
+        updateSyncTime();
+        setInterval(updateSyncTime, 60000);
+    </script>
+</body>
+</html>

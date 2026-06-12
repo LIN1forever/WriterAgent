@@ -1,0 +1,35 @@
+# 环境变量（API 密钥等）
+.env
+
+# Python 编译缓存
+__pycache__/
+*.pyc
+*.pyo
+
+# RAG 向量缓存（自动生成）
+.rag_cache/
+
+# 前端依赖
+node_modules/
+package-lock.json
+
+# 用户数据（自动从 novel_data.json 生成）
+data/BgAndPerson/
+data/novelList/
+
+# 开发工具数据
+.codegraph/
+
+# 临时测试文件
+_check_js.js
+
+# Windows 打包产物
+*.spec
+dist/
+build/
+
+# 编辑器/系统文件
+.vscode/
+.idea/
+Thumbs.db
+.DS_Store

@@ -1,0 +1,575 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI 创作 - 《九天揽月》</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/@mdi/font@7.4.47/css/materialdesignicons.min.css" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'Roboto', '"Microsoft YaHei"', '"PingFang SC"', '"Noto Sans CJK SC"', 'sans-serif'],
+                    },
+                }
+            }
+        }
+    </script>
+    <style>
+        * { box-sizing: border-box; }
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #94a3b8; border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: #64748b; }
+
+        .generated-content h1 { font-size: 1.5rem; font-weight: 700; color: #1e293b; margin-bottom: 1rem; }
+        .generated-content h2 { font-size: 1.2rem; font-weight: 600; color: #334155; margin-top: 1.5rem; margin-bottom: 0.75rem; border-bottom: 1px solid #e2e8f0; padding-bottom: 0.25rem; }
+        .generated-content h3 { font-size: 1.05rem; font-weight: 600; color: #475569; margin-top: 1rem; margin-bottom: 0.5rem; }
+        .generated-content p { margin-bottom: 0.75rem; line-height: 1.8; color: #334155; text-indent: 2em; }
+        .generated-content strong { font-weight: 600; color: #1e293b; }
+
+        .toast { animation: slideInRight 0.3s ease forwards; }
+        @keyframes slideInRight { from { transform: translateX(120%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+        .toast.hiding { animation: fadeOut 0.3s ease forwards; }
+        @keyframes fadeOut { from { opacity: 1; } to { opacity: 0; transform: translateY(10px); } }
+
+        .spinner { animation: spin 1s linear infinite; }
+        @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+
+        .btn-primary { transition: all 0.2s; }
+        .btn-primary:hover { transform: translateY(-1px); box-shadow: 0 4px 12px rgba(37, 99, 235, 0.3); }
+        .btn-primary:active { transform: translateY(0); }
+    </style>
+</head>
+<body class="h-screen bg-slate-100 font-sans overflow-hidden m-0 flex flex-col">
+    <!-- Header -->
+    <header class="bg-white border-b border-slate-200 shadow-sm flex-shrink-0">
+        <div class="flex items-center justify-between px-6 py-3">
+            <div class="flex items-center gap-4">
+                <a href="/" class="text-slate-400 hover:text-slate-600 transition-colors p-1" title="返回首页">
+                    <span class="mdi mdi-arrow-left text-2xl"></span>
+                </a>
+                <div>
+                    <h1 class="text-base font-semibold text-slate-800 flex items-center gap-2">
+                        <span class="mdi mdi-pen-plus text-blue-500"></span>
+                        AI 创作
+                    </h1>
+                    <p class="text-xs text-slate-400">基于背景设定智能生成小说章节</p>
+                </div>
+            </div>
+            <div class="flex items-center gap-2">
+                <button id="btnSwitchModel" class="text-xs rounded-lg px-3 py-1.5 flex items-center gap-1.5 font-medium border transition-all" onclick="switchProvider()">
+                    <span class="mdi mdi-server text-sm"></span>
+                    <span id="providerLabel">加载中...</span>
+                </button>
+                <button id="btnSave" class="btn-primary bg-emerald-500 hover:bg-emerald-600 text-white text-sm rounded-lg px-4 py-2 flex items-center gap-1.5 font-medium shadow-sm disabled:opacity-40 disabled:cursor-not-allowed" onclick="saveContent()" disabled>
+                    <span class="mdi mdi-content-save text-base"></span>
+                    保存到本地
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <div class="flex-1 flex overflow-hidden">
+        <!-- Left: Generated Content -->
+        <div class="flex-1 flex flex-col min-w-0 border-r border-slate-200">
+            <div class="flex items-center justify-between px-6 py-2 bg-slate-50 border-b border-slate-200">
+                <div class="flex items-center gap-2">
+                    <span class="mdi mdi-text-box-outline text-slate-400 text-sm"></span>
+                    <span class="text-xs font-medium text-slate-500">生成内容</span>
+                </div>
+                <div class="flex items-center gap-2">
+                    <span id="statusText" class="text-xs text-slate-400">就绪</span>
+                    <button id="btnGenerate" class="btn-primary bg-blue-500 hover:bg-blue-600 text-white text-xs rounded-lg px-3 py-1.5 flex items-center gap-1 font-medium" onclick="generate()">
+                        <span class="mdi mdi-auto-fix text-sm"></span>
+                        生成
+                    </button>
+                </div>
+            </div>
+            <div class="flex-1 overflow-y-auto p-6" id="contentArea">
+                <div class="flex flex-col items-center justify-center h-full text-slate-400">
+                    <span class="mdi mdi-file-document-edit-outline text-6xl mb-3"></span>
+                    <p class="text-sm">点击"生成"按钮开始创作</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Right: Controls -->
+        <div class="w-96 flex flex-col bg-white flex-shrink-0 overflow-y-auto">
+            <!-- ===== Skill Settings ===== -->
+            <details class="border-b border-slate-200" open>
+                <summary class="flex items-center gap-2 px-5 py-3 bg-slate-50 cursor-pointer hover:bg-slate-100 transition-colors select-none">
+                    <span class="mdi mdi-account-star text-slate-500 text-sm"></span>
+                    <span class="text-xs font-medium text-slate-600">大师设置</span>
+                    <span class="mdi mdi-chevron-down text-slate-400 ml-auto text-sm"></span>
+                </summary>
+                <div class="px-5 py-3 space-y-3">
+                    <div id="skillsContainer" class="space-y-2"></div>
+                    <div>
+                        <p class="text-xs text-slate-400 font-medium mb-2">写作风格</p>
+                        <div id="styleContainer" class="flex flex-wrap gap-2"></div>
+                    </div>
+                </div>
+            </details>
+
+            <!-- ===== World Polish ===== -->
+            <details class="border-b border-slate-200">
+                <summary class="flex items-center gap-2 px-5 py-3 bg-slate-50 cursor-pointer hover:bg-slate-100 transition-colors select-none">
+                    <span class="mdi mdi-earth text-slate-500 text-sm"></span>
+                    <span class="text-xs font-medium text-slate-600">世界观润色</span>
+                    <span class="mdi mdi-chevron-down text-slate-400 ml-auto text-sm"></span>
+                </summary>
+                <div class="px-5 py-3">
+                    <textarea id="polishInput" class="w-full h-24 bg-slate-50 border border-slate-200 rounded-xl p-3 text-sm text-slate-700 leading-relaxed resize-none" placeholder="输入一个粗略的世界观概念，AI 将帮你润色和深化…"></textarea>
+                    <button id="btnPolish" class="mt-2 w-full bg-purple-500 hover:bg-purple-600 text-white text-sm rounded-lg px-4 py-2 flex items-center justify-center gap-1.5 font-medium transition-all disabled:opacity-40 disabled:cursor-not-allowed" onclick="polishWorld()">
+                        <span class="mdi mdi-auto-fix text-sm"></span>
+                        润色
+                    </button>
+                    <div id="polishResult" class="mt-3 text-xs text-slate-600 leading-relaxed preview hidden"></div>
+                </div>
+            </details>
+
+            <!-- ===== Suggestions ===== -->
+            <details class="border-b border-slate-200">
+                <summary class="flex items-center gap-2 px-5 py-3 bg-slate-50 cursor-pointer hover:bg-slate-100 transition-colors select-none">
+                    <span class="mdi mdi-lightbulb-on text-amber-500 text-sm"></span>
+                    <span class="text-xs font-medium text-slate-600">建议补充</span>
+                    <span class="mdi mdi-chevron-down text-slate-400 ml-auto text-sm"></span>
+                </summary>
+                <div class="px-5 py-3">
+                    <p class="text-xs text-slate-400 mb-2">生成章节后，AI 会从节奏、人物、情节等维度给出优化建议。</p>
+                    <button id="btnSuggest" class="w-full bg-emerald-500 hover:bg-emerald-600 text-white text-sm rounded-lg px-4 py-2 flex items-center justify-center gap-1.5 font-medium transition-all disabled:opacity-40 disabled:cursor-not-allowed" onclick="getSuggestions()" disabled>
+                        <span class="mdi mdi-auto-fix text-sm"></span>
+                        审阅建议
+                    </button>
+                    <div id="suggestResult" class="mt-3 text-xs text-slate-600 leading-relaxed preview hidden"></div>
+                </div>
+            </details>
+
+            <!-- ===== Feedback ===== -->
+            <div class="flex items-center gap-2 px-5 py-2 bg-slate-50 border-b border-slate-200">
+                <span class="mdi mdi-message-reply-text text-slate-400 text-sm"></span>
+                <span class="text-xs font-medium text-slate-500">修改建议</span>
+            </div>
+            <div class="flex-1 p-5 flex flex-col min-h-0">
+                <textarea id="feedbackInput" class="w-full flex-1 min-h-[120px] bg-slate-50 border border-slate-200 rounded-xl p-4 text-sm text-slate-700 leading-relaxed resize-none" placeholder="如果对生成内容不满意，在这里写下修改建议，然后点击「重新生成」..."></textarea>
+                <div class="flex gap-2 mt-3">
+                    <button id="btnRegen" class="flex-1 bg-amber-500 hover:bg-amber-600 text-white text-sm rounded-lg px-4 py-2.5 flex items-center justify-center gap-1.5 font-medium transition-all disabled:opacity-40 disabled:cursor-not-allowed" onclick="regenerate()" disabled>
+                        <span class="mdi mdi-autorenew text-base"></span>
+                        重新生成
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast -->
+    <div id="toast" class="fixed bottom-6 right-6 z-50 bg-slate-900 text-white rounded-xl shadow-2xl px-4 py-3 flex items-center gap-2.5 text-sm" style="display: none;">
+        <span class="mdi mdi-check-circle text-emerald-400 text-lg"></span>
+        <span id="toastMessage"></span>
+    </div>
+
+    <script>
+        let currentContent = '';
+        let currentTitle = '';
+        let generating = false;
+        let polishBusy = false;
+
+        // ===== TOAST =====
+        let toastTimer = null;
+        function showToast(message, isError) {
+            const toast = document.getElementById('toast');
+            const msgEl = document.getElementById('toastMessage');
+            if (toastTimer) clearTimeout(toastTimer);
+            const icon = toast.querySelector('.mdi');
+            icon.className = 'mdi ' + (isError ? 'mdi-alert-circle text-red-400' : 'mdi-check-circle text-emerald-400') + ' text-lg';
+            msgEl.textContent = message;
+            toast.style.display = 'flex';
+            toast.classList.remove('hiding');
+            toastTimer = setTimeout(() => {
+                toast.classList.add('hiding');
+                setTimeout(() => { toast.style.display = 'none'; toast.classList.remove('hiding'); }, 300);
+            }, 3000);
+        }
+
+        // ===== SKILLS & STYLES =====
+        let skillData = { skills: [], styles: [] };
+
+        async function loadSkills() {
+            try {
+                const res = await fetch('/api/writer/skills');
+                skillData = await res.json();
+                renderSkills();
+                renderStyles();
+            } catch (e) {
+                console.error('Failed to load skills', e);
+            }
+        }
+
+        function renderSkills() {
+            const container = document.getElementById('skillsContainer');
+            if (!skillData.skills.length) {
+                container.innerHTML = '<p class="text-xs text-slate-400">暂无可用技能</p>';
+                return;
+            }
+            container.innerHTML = skillData.skills.map(s => `
+                <label class="flex items-start gap-2 cursor-pointer group">
+                    <input type="checkbox" value="${s.id}" class="mt-0.5 skill-checkbox accent-blue-500" checked>
+                    <div>
+                        <span class="text-sm font-medium text-slate-700 group-hover:text-blue-600 transition-colors">${s.title}</span>
+                        <p class="text-xs text-slate-400">${s.description || ''}</p>
+                    </div>
+                </label>
+            `).join('');
+        }
+
+        function renderStyles() {
+            const container = document.getElementById('styleContainer');
+            if (!skillData.styles.length) {
+                container.innerHTML = '<span class="text-xs text-slate-400">暂无</span>';
+                return;
+            }
+            container.innerHTML = skillData.styles.map((s, i) => `
+                <label class="flex items-center gap-1.5 cursor-pointer group">
+                    <input type="radio" name="style" value="${s.id}" class="style-radio accent-purple-500" ${i === 0 ? 'checked' : ''}>
+                    <span class="text-xs text-slate-600 group-hover:text-purple-600 transition-colors whitespace-nowrap">${s.title}</span>
+                </label>
+            `).join('');
+        }
+
+        function getSelectedSkills() {
+            return Array.from(document.querySelectorAll('.skill-checkbox:checked')).map(cb => cb.value);
+        }
+
+        function getSelectedStyle() {
+            const el = document.querySelector('.style-radio:checked');
+            return el ? el.value : '';
+        }
+
+        // ===== GENERATE =====
+        async function generate() {
+            if (generating) return;
+            generating = true;
+            setButtonsLoading(true);
+
+            const statusText = document.getElementById('statusText');
+            const contentArea = document.getElementById('contentArea');
+
+            statusText.textContent = 'AI 创作中...';
+
+            try {
+                const res = await fetch('/api/writer/generate', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        skills: getSelectedSkills(),
+                        style: getSelectedStyle()
+                    })
+                });
+                const data = await res.json();
+                if (data.error) {
+                    showToast('生成失败: ' + data.error, true);
+                    statusText.textContent = '生成失败';
+                    return;
+                }
+                currentContent = data.content;
+                currentTitle = data.title || '未命名章节';
+                renderContent(data.content);
+                statusText.textContent = '生成完成';
+                document.getElementById('btnSave').disabled = false;
+                document.getElementById('btnRegen').disabled = false;
+                document.getElementById('btnSuggest').disabled = false;
+                showToast('章节已生成');
+            } catch (e) {
+                showToast('网络错误，请重试', true);
+                statusText.textContent = '出错';
+            } finally {
+                generating = false;
+                setButtonsLoading(false);
+            }
+        }
+
+        // ===== REGENERATE =====
+        async function regenerate() {
+            if (generating) return;
+            const feedback = document.getElementById('feedbackInput').value.trim();
+            if (!feedback && currentContent) {
+                showToast('请先填写修改建议', true);
+                return;
+            }
+            generating = true;
+            setButtonsLoading(true);
+
+            const statusText = document.getElementById('statusText');
+            statusText.textContent = '重新生成中...';
+
+            try {
+                const res = await fetch('/api/writer/generate', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        original: currentContent,
+                        feedback: feedback,
+                        skills: getSelectedSkills(),
+                        style: getSelectedStyle()
+                    })
+                });
+                const data = await res.json();
+                if (data.error) {
+                    showToast('重新生成失败: ' + data.error, true);
+                    statusText.textContent = '生成失败';
+                    return;
+                }
+                currentContent = data.content;
+                currentTitle = data.title || '未命名章节';
+                renderContent(data.content);
+                statusText.textContent = '重新生成完成';
+                document.getElementById('btnSave').disabled = false;
+                document.getElementById('btnSuggest').disabled = false;
+                showToast('章节已重新生成');
+            } catch (e) {
+                showToast('网络错误，请重试', true);
+                statusText.textContent = '出错';
+            } finally {
+                generating = false;
+                setButtonsLoading(false);
+            }
+        }
+
+        // ===== WORLD POLISH =====
+        async function polishWorld() {
+            if (polishBusy) return;
+            const input = document.getElementById('polishInput').value.trim();
+            if (!input) {
+                showToast('请输入世界观概念', true);
+                return;
+            }
+            polishBusy = true;
+            const btn = document.getElementById('btnPolish');
+            btn.disabled = true;
+            btn.innerHTML = '<span class="mdi mdi-loading spinner text-sm"></span> 润色中...';
+
+            try {
+                const res = await fetch('/api/writer/polish', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        concept: input,
+                        skills: getSelectedSkills(),
+                        style: getSelectedStyle()
+                    })
+                });
+                const data = await res.json();
+                const resultDiv = document.getElementById('polishResult');
+                if (data.error) {
+                    resultDiv.textContent = '润色失败: ' + data.error;
+                    resultDiv.className = 'mt-3 text-xs text-red-500 leading-relaxed whitespace-pre-wrap';
+                    showToast('润色失败', true);
+                } else {
+                    resultDiv.innerHTML = mdToHtml(data.content, true);
+                    resultDiv.className = 'mt-3 text-xs text-slate-700 leading-relaxed';
+                    showToast('润色完成');
+                }
+                resultDiv.classList.remove('hidden');
+            } catch (e) {
+                showToast('网络错误', true);
+            } finally {
+                polishBusy = false;
+                btn.disabled = false;
+                btn.innerHTML = '<span class="mdi mdi-auto-fix text-sm"></span> 润色';
+            }
+        }
+
+        // ===== SUGGESTIONS =====
+        let suggestBusy = false;
+
+        async function getSuggestions() {
+            if (suggestBusy || !currentContent) return;
+            suggestBusy = true;
+            const btn = document.getElementById('btnSuggest');
+            btn.disabled = true;
+            btn.innerHTML = '<span class="mdi mdi-loading spinner text-sm"></span> 审阅中...';
+
+            try {
+                const res = await fetch('/api/writer/suggest', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        content: currentContent,
+                        skills: getSelectedSkills(),
+                        style: getSelectedStyle()
+                    })
+                });
+                const data = await res.json();
+                const resultDiv = document.getElementById('suggestResult');
+                if (data.error) {
+                    resultDiv.textContent = '审阅失败: ' + data.error;
+                    resultDiv.className = 'mt-3 text-xs text-red-500 leading-relaxed preview';
+                    showToast('审阅失败', true);
+                } else {
+                    resultDiv.innerHTML = mdToHtml(data.content, true);
+                    resultDiv.className = 'mt-3 text-xs text-slate-700 leading-relaxed preview';
+                    showToast('建议已生成');
+                }
+                resultDiv.classList.remove('hidden');
+            } catch (e) {
+                showToast('网络错误', true);
+            } finally {
+                suggestBusy = false;
+                btn.disabled = false;
+                btn.innerHTML = '<span class="mdi mdi-auto-fix text-sm"></span> 审阅建议';
+            }
+        }
+
+        function mdToHtml(md, compact) {
+            let html = md.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+            const lines = html.split('\n');
+            let result = [];
+            let inList = false;
+            for (let i = 0; i < lines.length; i++) {
+                let line = lines[i];
+                if (/^###\s/.test(line)) {
+                    if (inList) { result.push('</ul>'); inList = false; }
+                    result.push(compact ? '<h3 class="font-semibold text-sm mt-2 mb-1">' : '<h3>');
+                    result.push(line.replace(/^###\s+/, '') + '</h3>');
+                } else if (/^##\s/.test(line)) {
+                    if (inList) { result.push('</ul>'); inList = false; }
+                    result.push(compact ? '<h2 class="font-semibold text-base mt-3 mb-1.5 border-b pb-0.5">' : '<h2>');
+                    result.push(line.replace(/^##\s+/, '') + '</h2>');
+                } else if (/^#\s/.test(line)) {
+                    if (inList) { result.push('</ul>'); inList = false; }
+                    result.push(compact ? '<h1 class="font-bold text-lg mt-3 mb-2">' : '<h1>');
+                    result.push(line.replace(/^#\s+/, '') + '</h1>');
+                } else if (/^- /.test(line)) {
+                    if (!inList) { result.push(compact ? '<ul class="list-disc pl-4 mb-2 space-y-0.5">' : '<ul class="list-disc pl-5 mb-3 space-y-1">'); inList = true; }
+                    let item = line.replace(/^- /, '').replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+                    result.push(compact ? '<li>' + item + '</li>' : '<li class="text-sm text-slate-600">' + item + '</li>');
+                } else if (/^\*\*(.+?)\*\*/.test(line) && !compact) {
+                    if (inList) { result.push('</ul>'); inList = false; }
+                    result.push('<p><strong>' + line.replace(/^\*\*(.+?)\*\*/, '$1') + '</strong></p>');
+                } else if (line.trim() === '') {
+                    if (inList) { result.push('</ul>'); inList = false; }
+                    if (i > 0 && lines[i - 1].trim() !== '') result.push('<br>');
+                } else {
+                    if (inList) { result.push('</ul>'); inList = false; }
+                    let processed = line.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+                    if (compact && line.startsWith('【')) {
+                        result.push('<p class="font-medium text-slate-800">' + processed + '</p>');
+                    } else {
+                        result.push('<p>' + processed + '</p>');
+                    }
+                }
+            }
+            if (inList) result.push('</ul>');
+            return result.join('\n');
+        }
+
+        // ===== RENDER =====
+        function renderContent(markdown) {
+            const contentArea = document.getElementById('contentArea');
+            const html = mdToHtml(markdown, false);
+            contentArea.innerHTML = '<div class="generated-content max-w-3xl mx-auto">' + html + '</div>';
+        }
+
+        // ===== SAVE =====
+        async function saveContent() {
+            if (!currentContent) {
+                showToast('没有可保存的内容', true);
+                return;
+            }
+
+            const btnSave = document.getElementById('btnSave');
+            btnSave.disabled = true;
+            btnSave.innerHTML = '<span class="mdi mdi-loading spinner text-base"></span> 保存中...';
+
+            try {
+                const res = await fetch('/api/writer/save', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ content: currentContent })
+                });
+                const data = await res.json();
+                if (data.error) {
+                    showToast('保存失败: ' + data.error, true);
+                    return;
+                }
+                showToast('已保存到 ' + data.filename);
+            } catch (e) {
+                showToast('保存失败，请重试', true);
+            } finally {
+                btnSave.disabled = false;
+                btnSave.innerHTML = '<span class="mdi mdi-content-save text-base"></span> 保存到本地';
+            }
+        }
+
+        // ===== UI HELPERS =====
+        function setButtonsLoading(loading) {
+            const btnGen = document.getElementById('btnGenerate');
+            const btnRegen = document.getElementById('btnRegen');
+            const btnSave = document.getElementById('btnSave');
+
+            if (loading) {
+                btnGen.disabled = true;
+                btnGen.innerHTML = '<span class="mdi mdi-loading spinner text-sm"></span> 生成中...';
+                btnRegen.disabled = true;
+                btnRegen.innerHTML = '<span class="mdi mdi-loading spinner text-base"></span> 处理中...';
+            } else {
+                btnGen.disabled = false;
+                btnGen.innerHTML = '<span class="mdi mdi-auto-fix text-sm"></span> 生成';
+                btnRegen.disabled = !currentContent;
+                btnRegen.innerHTML = '<span class="mdi mdi-autorenew text-base"></span> 重新生成';
+            }
+        }
+
+        // ===== LLM PROVIDER SWITCH =====
+        let providerList = {};
+        async function loadProvider() {
+            try {
+                const res = await fetch('/api/writer/providers');
+                const data = await res.json();
+                providerList = data.providers;
+                document.getElementById('providerLabel').textContent = data.current_label || data.current;
+            } catch (e) {
+                document.getElementById('providerLabel').textContent = '未知';
+            }
+        }
+
+        async function switchProvider() {
+            try {
+                const keys = Object.keys(providerList);
+                if (keys.length < 2) return;
+                const res = await fetch('/api/writer/providers');
+                const data = await res.json();
+                const current = data.current;
+                const idx = keys.indexOf(current);
+                const next = keys[(idx + 1) % keys.length];
+
+                const swRes = await fetch('/api/writer/provider', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ provider: next })
+                });
+                const swData = await swRes.json();
+                if (swData.error) {
+                    showToast('切换失败: ' + swData.error, true);
+                    return;
+                }
+                document.getElementById('providerLabel').textContent = swData.label;
+                showToast('已切换到 ' + swData.label);
+            } catch(e) {
+                showToast('切换失败', true);
+            }
+        }
+
+        // 页面加载
+        loadProvider();
+        loadSkills();
+    </script>
+</body>
+</html>
