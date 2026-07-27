@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{{ h1 or filename }} — NovelForge</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/editor.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/tree.css') }}">
+</head>
+<body>
+  <div class="app-layout">
+    <aside class="sidebar">
+      <div class="sidebar-header">
+        <h1 class="logo">NovelForge</h1>
+        <p class="logo-sub">AI 辅助创作</p>
+      </div>
+      <div class="sidebar-section">
+        <h3 class="section-title">当前文件</h3>
+        <div class="file-info">
+          <p class="file-info-name">{{ h1 or filename }}</p>
+          <p class="file-info-cat">{{ label }}</p>
+        </div>
+      </div>
+      <div class="sidebar-section" style="margin-top:auto;padding-top:16px;border-top:1px solid rgba(255,255,255,.08)">
+        <button class="delete-btn" id="deleteBtn">删除此文件</button>
+      </div>
+    </aside>
+
+    <main class="main-content">
+      <header class="top-bar">
+        <button class="hamburger" onclick="toggleSidebar()">&#x2630;</button>
+        <h2 class="editor-title">{{ h1 or filename }}</h2>
+        <div class="top-bar-actions">
+          <span class="word-count" id="wordCount">0 字</span>
+          <button class="mode-toggle" id="modeToggle">
+            <span class="mode-icon" id="modeIcon">&#x1f4dd;</span>
+            <span id="modeLabel">编辑</span>
+          </button>
+          <button class="create-btn" id="saveBtn">保存 <span class="shortcut-hint">Ctrl+S</span></button>
+          <button class="chat-toggle" id="globalChatToggle">&#x1f4ac;</button>
+        </div>
+      </header>
+
+      <div class="editor-subbar">
+        <a href="{{ url_for('index') }}" class="subbar-back">← 返回主页</a>
+        <span class="subbar-path">{{ label }}</span>
+      </div>
+
+      <section class="content-area editor-area" id="viewMode">
+        <div class="view-save-bar">
+          <span class="save-hint">点击标题或内容可直接编辑</span>
+          <button class="create-btn" id="viewSaveBtn" style="padding:4px 16px;font-size:12px">保存修改</button>
+        </div>
+        <div class="tree-container" id="treeContainer">
+          {% macro render_block(block) %}
+            {% if block.type == 'paragraph' %}
+              <p class="card-para" contenteditable>{{ block.text }}</p>
+            {% elif block.type == 'hr' %}
+              <hr class="card-hr">
+            {% elif block.type == 'table' %}
+              <table class="card-table">
+                {% if block.headers %}
+                <thead><tr>{% for h in block.headers %}<th contenteditable>{{ h }}</th>{% endfor %}</tr></thead>
+                {% endif %}
+                <tbody>
+                  {% for row in block.rows %}
+                  <tr>{% for c in row %}<td contenteditable>{{ c }}</td>{% endfor %}</tr>
+                  {% endfor %}
+                </tbody>
+              </table>
+            {% elif block.type == 'list' %}
+              <{{ 'ol' if block.ordered else 'ul' }} class="card-list">
+                {% for item in block.list_items %}
+                <li contenteditable>{{ item }}</li>
+                {% endfor %}
+              </{{ 'ol' if block.ordered else 'ul' }}>
+            {% elif block.type == 'code_block' %}
+              <pre class="card-code"><code contenteditable>{{ block.code }}</code></pre>
+            {% endif %}
+          {% endmacro %}
+
+          {% macro render_card(node) %}
+          <div class="tree-card depth-{{ node.level }}">
+            <div class="tree-card-header" onclick="toggleCard(this)">
+              <span class="toggle-icon" data-open="&#x25bc;" data-closed="&#x25b6;">
+                {{ '▼' if node.body or node.children else '▶' }}
+              </span>
+              <span class="card-badge level-{{ node.level }}">H{{ node.level }}</span>
+              <span class="card-title" contenteditable>{{ node.title }}</span>
+            </div>
+            {% if node.body or node.children %}
+            <div class="tree-card-body" style="display: block">
+              {% if node.body %}
+              <div class="card-body-blocks">
+                {% for block in node.body %}
+                  {{ render_block(block) }}
+                {% endfor %}
+              </div>
+              {% endif %}
+              {% if node.children %}
+              <div class="card-children">
+                {% for child in node.children %}
+                  {{ render_card(child) }}
+                {% endfor %}
+              </div>
+              {% endif %}
+            </div>
+            {% endif %}
+          </div>
+          {% endmacro %}
+
+          {% if tree %}
+            {% for root in tree %}
+              {{ render_card(root) }}
+            {% endfor %}
+          {% else %}
+            <div class="empty-state">
+              <p>未检测到标题结构</p>
+              <p class="empty-hint">请使用 Markdown 标题（# ## ###）组织内容</p>
+            </div>
+          {% endif %}
+        </div>
+      </section>
+
+      <section class="content-area editor-area" id="editMode" style="display:none">
+        <div class="editor-layout">
+          <div class="editor-pane">
+            <div class="pane-header">Markdown</div>
+            <div class="editor-wrap">
+              <div class="line-numbers" id="lineNumbers">1</div>
+              <textarea id="editor" class="editor-textarea" spellcheck="false">{{ content }}</textarea>
+            </div>
+          </div>
+          <div class="preview-pane">
+            <div class="pane-header">预览</div>
+            <div id="preview" class="preview-content"></div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <aside class="chat-panel" id="globalChatPanel">
+      <div class="chat-header">
+        <span>对话助手</span>
+        <button class="chat-close" onclick="var p=document.getElementById('globalChatPanel');p.classList.remove('open');var o=document.getElementById('globalChatOverlay');if(o)o.classList.remove('open');">&times;</button>
+      </div>
+      <div class="chat-messages" id="globalChatMessages"></div>
+      <div class="chat-input-area">
+        <textarea class="chat-input" id="globalChatInput" rows="2" placeholder="输入需求，例如：创作第一章、设计一个魔法世界观…"></textarea>
+        <button class="chat-send" id="globalChatSend">发送</button>
+      </div>
+    </aside>
+  </div>
+
+  <div class="toast-container" id="toastContainer"></div>
+  <div class="sidebar-overlay" onclick="closeSidebar()"></div>
+  <div class="chat-overlay" id="globalChatOverlay"></div>
+
+  <script>
+    const textarea = document.getElementById("editor");
+    const preview = document.getElementById("preview");
+    const lineNumbers = document.getElementById("lineNumbers");
+    const wordCount = document.getElementById("wordCount");
+
+    function updatePreview() {
+      if (preview) preview.textContent = textarea ? textarea.value : "";
+    }
+
+    function updateLineNumbers() {
+      if (!textarea || !lineNumbers) return;
+      const lines = textarea.value.split("\n").length;
+      lineNumbers.textContent = Array.from({length: lines}, (_, i) => i + 1).join("\n");
+    }
+
+    function updateWordCount() {
+      if (!textarea || !wordCount) return;
+      const text = textarea.value;
+      const cn = (text.match(/[\u4e00-\u9fff\uff00-\uffef]/g) || []).length;
+      const en = text.replace(/[\u4e00-\u9fff\uff00-\uffef]/g, " ").split(/\s+/).filter(Boolean).length;
+      wordCount.textContent = `${cn + en} 字`;
+    }
+
+    function updateAll() {
+      updatePreview();
+      updateLineNumbers();
+      updateWordCount();
+    }
+
+    if (textarea) {
+      textarea.addEventListener("input", function(){updateAll();markDirty();});
+      textarea.addEventListener("scroll", () => {
+        if (lineNumbers) lineNumbers.scrollTop = textarea.scrollTop;
+      });
+      updateAll();
+    }
+
+    var dirty = false;
+    function markDirty() { dirty = true; }
+    document.querySelectorAll("[contenteditable]").forEach(function(el) {
+      el.addEventListener("input", markDirty);
+    });
+    window.addEventListener("beforeunload", function(e) {
+      if (dirty) { e.preventDefault(); e.returnValue = ""; }
+    });
+
+    function saveFile() {
+      if (!isEdit) syncTreeToEditor();
+      dirty = false;
+      const form = document.createElement("form");
+      form.method = "POST";
+      form.action = "{{ url_for('save_file', category=category, filename=filename) }}";
+      const input = document.createElement("input");
+      input.type = "hidden";
+      input.name = "content";
+      input.value = textarea ? textarea.value : "";
+      form.appendChild(input);
+      document.body.appendChild(form);
+      form.submit();
+    }
+
+    document.getElementById("saveBtn").addEventListener("click", saveFile);
+
+    document.addEventListener("keydown", (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key === "s") {
+        e.preventDefault();
+        saveFile();
+      }
+    });
+
+    /* mode toggle */
+    const modeToggle = document.getElementById("modeToggle");
+    const viewMode = document.getElementById("viewMode");
+    const editMode = document.getElementById("editMode");
+    const modeLabel = document.getElementById("modeLabel");
+    const modeIcon = document.getElementById("modeIcon");
+    let isEdit = false;
+
+    modeToggle.addEventListener("click", () => {
+      isEdit = !isEdit;
+      if (isEdit) syncTreeToEditor();
+      viewMode.style.display = isEdit ? "none" : "block";
+      editMode.style.display = isEdit ? "flex" : "none";
+      modeLabel.textContent = isEdit ? "视图" : "编辑";
+      modeIcon.innerHTML = isEdit ? "&#x1f50d;" : "&#x1f4dd;";
+      if (isEdit) setTimeout(updateAll, 50);
+    });
+
+    /* toggle card */
+    function toggleCard(header) {
+      const body = header.nextElementSibling;
+      const icon = header.querySelector(".toggle-icon");
+      if (body && icon) {
+        const isOpen = body.style.display !== "none";
+        body.style.display = isOpen ? "none" : "block";
+        icon.innerHTML = isOpen ? "&#x25b6;" : "&#x25bc;";
+      }
+    }
+
+    /* ─── editable tree view → markdown ─── */
+    function treeToMarkdown() {
+      const container = document.getElementById("treeContainer");
+      if (!container) return "";
+      var md = "";
+      function processCard(cardEl) {
+        var header = cardEl.querySelector(".tree-card-header");
+        var title = header ? header.querySelector(".card-title") : null;
+        var badge = header ? header.querySelector(".card-badge") : null;
+        var level = badge ? parseInt(badge.textContent.replace("H",""), 10) : 1;
+        var titleText = title ? title.textContent.trim() : "";
+        md += "#".repeat(level) + " " + titleText + "\n\n";
+        var body = cardEl.querySelector(".tree-card-body");
+        if (body) {
+          var blocks = body.querySelector(".card-body-blocks");
+          if (blocks) {
+            for (var i = 0; i < blocks.children.length; i++) {
+              var el = blocks.children[i];
+              if (el.classList.contains("card-para")) {
+                md += el.textContent.trim() + "\n\n";
+              } else if (el.classList.contains("card-hr")) {
+                md += "---\n\n";
+              } else if (el.tagName === "TABLE") {
+                var tableMd = "";
+                var rows = el.querySelectorAll("tr");
+                for (var r = 0; r < rows.length; r++) {
+                  var cells = rows[r].querySelectorAll("th,td");
+                  var rowMd = [];
+                  for (var c = 0; c < cells.length; c++) {
+                    rowMd.push(cells[c].textContent.trim());
+                  }
+                  tableMd += "| " + rowMd.join(" | ") + " |\n";
+                  if (r === 0 && rows[r].querySelectorAll("th").length > 0) {
+                    tableMd += "| " + Array.from(cells, function(){return "---";}).join(" | ") + " |\n";
+                  }
+                }
+                md += tableMd + "\n";
+              } else if (el.tagName === "UL" || el.tagName === "OL") {
+                var items = el.querySelectorAll("li");
+                for (var l = 0; l < items.length; l++) {
+                  var prefix = el.tagName === "OL" ? (l+1)+". " : "- ";
+                  md += prefix + items[l].textContent.trim() + "\n";
+                }
+                md += "\n";
+              } else if (el.tagName === "PRE") {
+                var code = el.querySelector("code");
+                md += "```\n" + (code ? code.textContent : "") + "\n```\n\n";
+              }
+            }
+          }
+          var children = body.querySelector(".card-children");
+          if (children) {
+            var childCards = children.querySelectorAll(":scope > .tree-card");
+            for (var k = 0; k < childCards.length; k++) {
+              processCard(childCards[k]);
+            }
+          }
+        }
+      }
+      var rootCards = container.querySelectorAll(":scope > .tree-card");
+      for (var j = 0; j < rootCards.length; j++) {
+        processCard(rootCards[j]);
+      }
+      return md.trim();
+    }
+
+    function syncTreeToEditor() {
+      if (textarea) textarea.value = treeToMarkdown();
+      updateAll();
+    }
+
+    document.getElementById("viewSaveBtn").addEventListener("click", function () {
+      syncTreeToEditor();
+      dirty = false;
+      saveFile();
+    });
+
+    /* delete */
+    document.getElementById("deleteBtn").addEventListener("click", () => {
+      if (!confirm("确定要删除「{{ h1 or filename }}」吗？此操作不可恢复。")) return;
+      fetch("{{ url_for('api_delete_file', category=category, filename=filename) }}", { method: "POST" })
+        .then(r => r.json())
+        .then(d => { if (d.ok) { showToast("已删除", "success"); window.location.href = "{{ url_for('index') }}"; } else showToast("删除失败", "error"); })
+        .catch(() => showToast("网络错误", "error"));
+    });
+  </script>
+  <script src="{{ url_for('static', filename='js/chat.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+</body>
+</html>

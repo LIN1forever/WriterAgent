@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>创作 — NovelForge</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/writer.css') }}">
+</head>
+<body>
+  <div class="app-layout">
+    <aside class="sidebar">
+      <div class="sidebar-header">
+        <h1 class="logo">NovelForge</h1>
+        <p class="logo-sub">AI 辅助创作</p>
+      </div>
+      <div class="sidebar-section">
+        <a href="{{ url_for('index') }}" class="writer-back-btn" onclick="closeSidebar()">← 返回主页</a>
+      </div>
+    </aside>
+
+    <main class="main-content">
+      <header class="top-bar">
+        <button class="hamburger" onclick="toggleSidebar()">&#x2630;</button>
+        <h2 class="writer-title">智能创作</h2>
+        <button class="chat-toggle" id="globalChatToggle">&#x1f4ac;</button>
+      </header>
+
+      <div class="writer-layout">
+        <section class="writer-output" id="outputPane">
+          <div class="output-header">成品预览</div>
+          <div class="output-body" id="outputBody">
+            <div class="output-empty">
+              <p>在右侧对话框中输入创作需求</p>
+              <p class="empty-hint">例如：创作第1章、写一段关于光明城的描写</p>
+            </div>
+          </div>
+        </section>
+
+        <section class="writer-chat" id="chatPane">
+          <div class="chat-header">💬 创作助手</div>
+          <div class="chat-messages" id="chatMessages"></div>
+          <div class="chat-input-area">
+            <textarea class="chat-input" id="chatInput" rows="2" placeholder="输入你的创作需求…"></textarea>
+            <button class="chat-send" id="chatSend">发送</button>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <aside class="chat-panel" id="globalChatPanel">
+      <div class="chat-header">
+        <span>对话助手</span>
+        <button class="chat-close" onclick="var p=document.getElementById('globalChatPanel');p.classList.remove('open');var o=document.getElementById('globalChatOverlay');if(o)o.classList.remove('open');">&times;</button>
+      </div>
+      <div class="chat-messages" id="globalChatMessages"></div>
+      <div class="chat-input-area">
+        <textarea class="chat-input" id="globalChatInput" rows="2" placeholder="输入需求，例如：创作第一章、设计一个魔法世界观…"></textarea>
+        <button class="chat-send" id="globalChatSend">发送</button>
+      </div>
+    </aside>
+  </div>
+
+  <div class="toast-container" id="toastContainer"></div>
+  <div class="sidebar-overlay" onclick="closeSidebar()"></div>
+  <div class="chat-overlay" id="globalChatOverlay"></div>
+
+  <script src="{{ url_for('static', filename='js/chat.js') }}"></script>
+  <script>
+    const chatMessages = document.getElementById("chatMessages");
+    const chatInput = document.getElementById("chatInput");
+    const chatSend = document.getElementById("chatSend");
+    const outputBody = document.getElementById("outputBody");
+    let isGenerating = false;
+
+    function addChatMessage(text, role) {
+      const div = document.createElement("div");
+      div.className = `chat-msg chat-${role}`;
+      div.textContent = text;
+      chatMessages.appendChild(div);
+      chatMessages.scrollTop = chatMessages.scrollHeight;
+    }
+
+    function setOutput(markdown) {
+      outputBody.innerHTML = `<div class="output-content">${escapeHtml(markdown)}</div>`;
+    }
+
+    function setOutputError(msg) {
+      outputBody.innerHTML = `<div class="output-error">${escapeHtml(msg)}</div>`;
+    }
+
+    function escapeHtml(s) {
+      const d = document.createElement("div");
+      d.textContent = s;
+      return d.innerHTML;
+    }
+
+    function showLoading() {
+      const div = document.createElement("div");
+      div.className = "chat-msg chat-assistant";
+      div.id = "loadingMsg";
+      div.textContent = "思考中";
+      chatMessages.appendChild(div);
+      chatMessages.scrollTop = chatMessages.scrollHeight;
+      let dots = 0;
+      const interval = setInterval(() => {
+        dots = (dots + 1) % 4;
+        const el = document.getElementById("loadingMsg");
+        if (el) el.textContent = "思考中" + ".".repeat(dots);
+      }, 400);
+      return interval;
+    }
+
+    function hideLoading(interval) {
+      clearInterval(interval);
+      const el = document.getElementById("loadingMsg");
+      if (el) el.remove();
+    }
+
+    async function sendMessage() {
+      const text = chatInput.value.trim();
+      if (!text || isGenerating) return;
+
+      chatInput.value = "";
+      addChatMessage(text, "user");
+      isGenerating = true;
+      chatSend.disabled = true;
+
+      const loadingInterval = showLoading();
+
+      try {
+        const resp = await fetch("/api/chat", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ message: text }),
+        });
+        const data = await resp.json();
+
+        hideLoading(loadingInterval);
+
+        if (data.ok) {
+          addChatMessage("✅ 创作完成！已保存到章节", "assistant");
+          setOutput(data.content);
+        } else {
+          addChatMessage("❌ " + (data.error || "创作失败"), "assistant");
+          setOutputError(data.error || "创作失败");
+        }
+      } catch (err) {
+        hideLoading(loadingInterval);
+        addChatMessage("❌ 请求失败: " + err.message, "assistant");
+        setOutputError("请求失败");
+      }
+
+      isGenerating = false;
+      chatSend.disabled = false;
+      chatInput.focus();
+    }
+
+    chatSend.addEventListener("click", sendMessage);
+    chatInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" && !e.shiftKey) {
+        e.preventDefault();
+        sendMessage();
+      }
+    });
+    chatInput.focus();
+
+    /* toast (for future use) */
+    function showToast(msg, type) {
+      type = type || "info";
+      var c = document.getElementById("toastContainer");
+      if (!c) return;
+      var el = document.createElement("div");
+      el.className = "toast toast-" + type;
+      el.textContent = msg;
+      el.addEventListener("click", function(){el.classList.add("toast-out");setTimeout(function(){el.remove()},300);});
+      c.appendChild(el);
+      setTimeout(function(){
+        if (el.parentNode) {el.classList.add("toast-out");setTimeout(function(){el.remove()},300);}
+      }, 3500);
+    }
+
+    /* sidebar toggle */
+    function toggleSidebar() {
+      document.querySelector(".sidebar").classList.toggle("open");
+      document.querySelector(".sidebar-overlay").classList.toggle("open");
+    }
+    function closeSidebar() {
+      document.querySelector(".sidebar").classList.remove("open");
+      document.querySelector(".sidebar-overlay").classList.remove("open");
+    }
+  </script>
+</body>
+</html>

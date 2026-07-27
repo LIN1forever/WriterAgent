@@ -1,0 +1,32 @@
+# Python
+.venv/
+__pycache__/
+*.pyc
+*.pyo
+*.egg-info/
+dist/
+build/
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# Secrets & config
+.env
+.env.local
+*.key
+
+# OS
+.DS_Store
+Thumbs.db
+
+# AI assistant (personal tool config)
+.opencode/
+
+# User data (novel content, auto-created on first run)
+data/
+
+# Project-specific
+node_modules/

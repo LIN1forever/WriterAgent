@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>NovelForge - AI 辅助小说创作系统</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+  <div class="app-layout">
+    <aside class="sidebar">
+      <div class="sidebar-header">
+        <h1 class="logo">NovelForge</h1>
+        <p class="logo-sub">AI 辅助创作</p>
+      </div>
+
+      <div class="sidebar-section">
+        <h3 class="section-title">作品信息</h3>
+        <div class="project-meta">
+          <div class="meta-item">
+            <span class="meta-label">作品名称</span>
+            <span class="meta-value editable" data-field="name" contenteditable spellcheck="false">{{ project.name }}</span>
+          </div>
+          <div class="meta-item">
+            <span class="meta-label">作者</span>
+            <span class="meta-value editable" data-field="author" contenteditable spellcheck="false">{{ project.author }}</span>
+          </div>
+            <div class="meta-item">
+              <span class="meta-label">世界观</span>
+              <span class="meta-value">{{ stats.world_count }} 个文件</span>
+            </div>
+            <div class="meta-item">
+              <span class="meta-label">人物</span>
+              <span class="meta-value">{{ stats.person_count }} 个文件</span>
+            </div>
+            <div class="meta-item">
+              <span class="meta-label">情节</span>
+              <span class="meta-value">{{ stats.plot_count }} 个文件</span>
+            </div>
+            <div class="meta-item">
+              <span class="meta-label">章节</span>
+              <span class="meta-value">{{ stats.chapter_count }} 章</span>
+            </div>
+        </div>
+      </div>
+
+      <div class="sidebar-section">
+        <h3 class="section-title">数据统计</h3>
+          <div class="stats-grid">
+            <div class="stat-card">
+              <span class="stat-number">{{ stats.world_count }}</span>
+              <span class="stat-label">世界观条目</span>
+            </div>
+            <div class="stat-card">
+              <span class="stat-number">{{ stats.person_count }}</span>
+              <span class="stat-label">人物设定</span>
+            </div>
+            <div class="stat-card">
+              <span class="stat-number">{{ stats.plot_count }}</span>
+              <span class="stat-label">情节文件</span>
+            </div>
+            <div class="stat-card">
+              <span class="stat-number">{{ stats.chapter_count }}</span>
+              <span class="stat-label">章节</span>
+            </div>
+            <div class="stat-card">
+              <span class="stat-number">{{ stats.world_count + stats.plot_count + stats.chapter_count + stats.person_count }}</span>
+              <span class="stat-label">总文件数</span>
+            </div>
+          </div>
+      </div>
+
+      <div class="sidebar-section" style="margin-top:auto;padding-top:16px;border-top:1px solid rgba(255,255,255,.08)">
+        <button class="sidebar-create-btn" id="createBtn" style="width:100%;padding:10px;border:none;border-radius:var(--radius-sm);background:var(--accent);color:#fff;font-size:14px;font-weight:600;cursor:pointer">+ AI 创作</button>
+      </div>
+    </aside>
+
+    <main class="main-content">
+      <header class="top-bar">
+        <button class="hamburger" onclick="toggleSidebar()">&#x2630;</button>
+        <nav class="tab-nav">
+          <button class="tab-btn active" data-tab="world">世界观</button>
+          <button class="tab-btn" data-tab="person">人物设定</button>
+          <button class="tab-btn" data-tab="plot">情节梗概</button>
+          <button class="tab-btn" data-tab="chapters">已发布章节</button>
+          <button class="tab-btn" data-tab="workbench">工作台</button>
+        </nav>
+        <button class="chat-toggle" id="globalChatToggle">&#x1f4ac;</button>
+      </header>
+
+      <section class="content-area">
+        <div id="tab-world" class="tab-panel active">
+          <div class="panel-header">
+            <h2>世界观设定</h2>
+            <span class="panel-count">{{ stats.world_count }} 个文件</span>
+            <button class="new-btn" data-target="world">新增项目</button>
+          </div>
+          <div class="card-grid">
+            {% if world_files %}
+              {% for f in world_files %}
+              <div class="file-card" onclick="location.href='{{ url_for('view_file', category='world', filename=f.name) }}'">
+                <div class="card-header">
+                  <span class="card-icon">&#x1f30d;</span>
+                  <span class="card-name">{{ f.h1 or f.name }}</span>
+                </div>
+                <div class="card-footer">
+                  <span class="card-size">{{ (f.size / 1024)|round(1) }} KB</span>
+                  <button class="card-delete" data-category="world" data-filename="{{ f.name }}" onclick="event.stopPropagation(); deleteFile(this)">&#x2716;</button>
+                </div>
+              </div>
+              {% endfor %}
+            {% else %}
+            <div class="empty-state full-row">
+              <p>暂无世界观设定</p>
+              <p class="empty-hint">切换到「工作台」标签开始构建世界</p>
+            </div>
+            {% endif %}
+          </div>
+        </div>
+
+        <div id="tab-person" class="tab-panel">
+          <div class="panel-header">
+            <h2>人物设定</h2>
+            <span class="panel-count">{{ stats.person_count }} 个文件</span>
+            <button class="new-btn" data-target="person">新增项目</button>
+          </div>
+          <div class="card-grid">
+            {% if person_files %}
+              {% for f in person_files %}
+              <div class="file-card" onclick="location.href='{{ url_for('view_file', category='person', filename=f.name) }}'">
+                <div class="card-header">
+                  <span class="card-icon">&#x1f464;</span>
+                  <span class="card-name">{{ f.h1 or f.name }}</span>
+                </div>
+                <div class="card-footer">
+                  <span class="card-size">{{ (f.size / 1024)|round(1) }} KB</span>
+                  <button class="card-delete" data-category="person" data-filename="{{ f.name }}" onclick="event.stopPropagation(); deleteFile(this)">&#x2716;</button>
+                </div>
+              </div>
+              {% endfor %}
+            {% else %}
+            <div class="empty-state full-row">
+              <p>暂无人物设定</p>
+              <p class="empty-hint">切换到「工作台」标签开始创建角色</p>
+            </div>
+            {% endif %}
+          </div>
+        </div>
+
+        <div id="tab-plot" class="tab-panel">
+          <div class="panel-header">
+            <h2>情节梗概</h2>
+            <span class="panel-count">{{ stats.plot_count }} 个文件</span>
+            <button class="new-btn" data-target="plot">新增项目</button>
+          </div>
+          <div class="card-grid">
+            {% if plot_files %}
+              {% for f in plot_files %}
+              <div class="file-card" onclick="location.href='{{ url_for('view_file', category='plot', filename=f.name) }}'">
+                <div class="card-header">
+                  <span class="card-icon">&#x1f4dc;</span>
+                  <span class="card-name">{{ f.h1 or f.name }}</span>
+                </div>
+                <div class="card-footer">
+                  <span class="card-size">{{ (f.size / 1024)|round(1) }} KB</span>
+                  <button class="card-delete" data-category="plot" data-filename="{{ f.name }}" onclick="event.stopPropagation(); deleteFile(this)">&#x2716;</button>
+                </div>
+              </div>
+              {% endfor %}
+            {% else %}
+            <div class="empty-state full-row">
+              <p>暂无情节梗概</p>
+              <p class="empty-hint">创作世界观后可生成情节大纲</p>
+            </div>
+            {% endif %}
+          </div>
+        </div>
+
+        <div id="tab-chapters" class="tab-panel">
+          <div class="panel-header">
+            <h2>已发布章节</h2>
+            <span class="panel-count">{{ stats.chapter_count }} 章</span>
+            <button class="new-btn" data-target="chapters">新增项目</button>
+          </div>
+          <div class="card-grid">
+            {% if chapter_files %}
+              {% for f in chapter_files %}
+              <div class="file-card" onclick="location.href='{{ url_for('view_file', category='chapters', filename=f.name) }}'">
+                <div class="card-header">
+                  <span class="card-icon">&#x1f4d6;</span>
+                  <span class="card-name">{{ f.h1 or f.name }}</span>
+                </div>
+                <div class="card-footer">
+                  <span class="card-size">{{ (f.size / 1024)|round(1) }} KB</span>
+                  <button class="card-delete" data-category="chapters" data-filename="{{ f.name }}" onclick="event.stopPropagation(); deleteFile(this)">&#x2716;</button>
+                </div>
+              </div>
+              {% endfor %}
+            {% else %}
+            <div class="empty-state full-row">
+              <p>暂无章节</p>
+              <p class="empty-hint">完成情节设计后可开始撰写小说章节</p>
+            </div>
+            {% endif %}
+          </div>
+        </div>
+
+        <div id="tab-workbench" class="tab-panel">
+          <div class="workbench-layout">
+            <section class="workbench-output" id="workbenchOutput">
+              <div class="workbench-output-header">成品预览</div>
+              <div class="workbench-output-body" id="workbenchOutputBody">
+                <div class="workbench-output-empty">
+                  <p>输入创作需求开始创作</p>
+                  <p class="empty-hint">例如：创作第一章、设计一个魔法世界观、创建主角人物设定</p>
+                </div>
+              </div>
+            </section>
+            <section class="workbench-chat" id="workbenchChat">
+              <div class="workbench-chat-header">创作助手</div>
+              <div class="workbench-chat-messages" id="workbenchChatMessages"></div>
+              <div class="workbench-chat-input-area">
+                <textarea class="workbench-chat-input" id="workbenchChatInput" rows="2" placeholder="输入你的创作需求…"></textarea>
+                <button class="workbench-chat-send" id="workbenchChatSend">发送</button>
+              </div>
+            </section>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <aside class="chat-panel" id="globalChatPanel">
+      <div class="chat-header">
+        <span>对话助手</span>
+        <button class="chat-close" onclick="var p=document.getElementById('globalChatPanel');p.classList.remove('open');var o=document.getElementById('globalChatOverlay');if(o)o.classList.remove('open');">&times;</button>
+      </div>
+      <div class="chat-messages" id="globalChatMessages"></div>
+      <div class="chat-input-area">
+        <textarea class="chat-input" id="globalChatInput" rows="2" placeholder="输入需求，例如：创作第一章、设计一个魔法世界观…"></textarea>
+        <button class="chat-send" id="globalChatSend">发送</button>
+      </div>
+    </aside>
+  </div>
+
+  <div class="modal-overlay" id="createModal">
+    <div class="modal">
+      <div class="modal-header">
+        <h2>AI 创作</h2>
+        <button class="modal-close" id="modalClose">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group">
+          <label class="form-label">创作类型</label>
+          <div class="target-selector">
+            <label class="target-option active" data-target="worldview">
+              <input type="radio" name="target" value="worldview" checked hidden>
+              <span class="target-icon">&#x1f30d;</span>
+              <span class="target-text">世界观</span>
+            </label>
+            <label class="target-option" data-target="plot">
+              <input type="radio" name="target" value="plot" hidden>
+              <span class="target-icon">&#x1f4dc;</span>
+              <span class="target-text">情节梗概</span>
+            </label>
+            <label class="target-option" data-target="person">
+              <input type="radio" name="target" value="person" hidden>
+              <span class="target-icon">&#x1f464;</span>
+              <span class="target-text">人物设定</span>
+            </label>
+            <label class="target-option" data-target="novel">
+              <input type="radio" name="target" value="novel" hidden>
+              <span class="target-icon">&#x1f4d6;</span>
+              <span class="target-text">小说章节</span>
+            </label>
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="userInput">描述你的创作需求</label>
+          <textarea id="userInput" class="form-textarea" placeholder="例如：创建一个以魔法世界为背景的奇幻世界观，包含地理、历史和势力组织…"></textarea>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <div class="modal-status" id="modalStatus"></div>
+        <button class="create-btn" id="modalSubmit">开始创作</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-overlay" id="newFileModal">
+    <div class="modal modal-sm">
+      <div class="modal-header">
+        <h2 id="newFileTitle">新建文件</h2>
+        <button class="modal-close" id="newFileClose">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group">
+          <label class="form-label" for="newFileInput">文件标题</label>
+          <input id="newFileInput" class="form-input" type="text" placeholder="输入标题…" autofocus>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <div class="modal-status" id="newFileStatus"></div>
+        <button class="create-btn" id="newFileSubmit">创建</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast-container" id="toastContainer"></div>
+  <div class="sidebar-overlay" onclick="closeSidebar()"></div>
+  <div class="chat-overlay" id="globalChatOverlay"></div>
+  <script src="{{ url_for('static', filename='js/chat.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+</body>
+</html>
